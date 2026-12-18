@@ -1,0 +1,1048 @@
+/* ==========================================================================
+   ANARA TECH — Portal Aplikasi
+   ========================================================================== */
+
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'anara_tech_portal_config_v2';
+  const UNSYNCED_KEY = 'anara_tech_portal_unsynced_v2';
+
+  let svgLogoCounter = 0;
+
+  function createDefaultSvgLogo() {
+    const gid = `anaraGrad_${++svgLogoCounter}`;
+    return `
+      <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo ANARA TECH">
+        <defs>
+          <linearGradient id="${gid}" x1="10" y1="10" x2="110" y2="112" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#19B5A5"/>
+            <stop offset="100%" stop-color="#0EA5E9"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="120" rx="26" fill="url(#${gid})"/>
+        <path d="M60 24L92 92H77.2L70.4 76.5H49.6L42.8 92H28L60 24Z" fill="#FFFFFF"/>
+        <path d="M60 45.5L54 64H66L60 45.5Z" fill="#14A8B8"/>
+        <circle cx="92" cy="28" r="6" fill="#FDE68A"/>
+      </svg>
+    `;
+  }
+
+  const FALLBACK_CONFIG = {
+    branding: {
+      name: 'ANARA TECH',
+      tagline: 'Portal Aplikasi Saya',
+      logo: ''
+    },
+    categories: [
+      { id: 'toko', name: 'Toko & Kasir', icon: '🛒' },
+      { id: 'kerjaan', name: 'Kerjaan', icon: '💼' },
+      { id: 'harian', name: 'Harian', icon: '⚡' },
+      { id: 'alat', name: 'Alat Bantu', icon: '🛠️' }
+    ],
+    apps: [
+      {
+        id: 'app-1',
+        name: 'Kasir Harian',
+        url: 'https://example.com/kasir',
+        category: 'toko',
+        desc: 'Buat catat transaksi harian, hitung kembalian, dan rekap penjualan.',
+        logo: '🧾',
+        accent: '#19B5A5',
+        openMode: '_blank'
+      },
+      {
+        id: 'app-2',
+        name: 'Cek Stok Barang',
+        url: 'https://example.com/stok',
+        category: 'toko',
+        desc: 'Pantau barang masuk dan keluar biar stok nggak sampai kosong.',
+        logo: '📦',
+        accent: '#0EA5E9',
+        openMode: '_blank'
+      },
+      {
+        id: 'app-3',
+        name: 'Daftar Tugas',
+        url: 'https://example.com/tugas',
+        category: 'kerjaan',
+        desc: 'Catat kerjaan yang harus beres hari ini biar nggak ada yang kelewat.',
+        logo: '📋',
+        accent: '#6366F1',
+        openMode: '_blank'
+      },
+      {
+        id: 'app-4',
+        name: 'Rekap Keuangan',
+        url: 'https://example.com/keuangan',
+        category: 'kerjaan',
+        desc: 'Lihat pemasukan, pengeluaran, dan untung bulanan secara rapi.',
+        logo: '📊',
+        accent: '#10B981',
+        openMode: '_blank'
+      },
+      {
+        id: 'app-5',
+        name: 'Buat QR Code',
+        url: 'https://example.com/qr',
+        category: 'alat',
+        desc: 'Bikin QR Code cepat buat link toko, menu, atau nomor kontak.',
+        logo: '🔗',
+        accent: '#F97316',
+        openMode: '_blank'
+      },
+      {
+        id: 'app-6',
+        name: 'Catatan Cepat',
+        url: 'https://example.com/catatan',
+        category: 'harian',
+        desc: 'Simpan ide, pengingat, atau catatan penting langsung dari HP.',
+        logo: '📝',
+        accent: '#EC4899',
+        openMode: '_blank'
+      }
+    ]
+  };
+
+  let state = {
+    config: structuredClone(FALLBACK_CONFIG),
+    activeCategory: 'all',
+    searchQuery: '',
+    compactMode: false,
+    tempAppLogo: ''
+  };
+
+  /* 1. Anti-Zoom di HP */
+  function initMobileZoomLock() {
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+      document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+    });
+
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+
+    let lastTouchEnd = 0;
+    document.addEventListener(
+      'touchend',
+      (e) => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+      },
+      { passive: false }
+    );
+
+    document.addEventListener(
+      'wheel',
+      (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+  }
+
+  /* 2. Muat & Simpan Data */
+  async function loadConfig() {
+    let remoteConfig = null;
+    try {
+      const res = await fetch('./config.json', { cache: 'no-store' });
+      if (res.ok) {
+        remoteConfig = await res.json();
+      }
+    } catch (_) {}
+
+    const savedRaw = localStorage.getItem(STORAGE_KEY);
+    if (savedRaw) {
+      try {
+        const parsed = JSON.parse(savedRaw);
+        if (parsed && Array.isArray(parsed.apps) && Array.isArray(parsed.categories)) {
+          state.config = parsed;
+          updateUnsyncedIndicator();
+          return;
+        }
+      } catch (_) {}
+    }
+
+    state.config = remoteConfig || structuredClone(FALLBACK_CONFIG);
+    updateUnsyncedIndicator();
+  }
+
+  function saveConfig(markUnsynced = true) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.config));
+      if (markUnsynced) {
+        localStorage.setItem(UNSYNCED_KEY, '1');
+      } else {
+        localStorage.removeItem(UNSYNCED_KEY);
+      }
+      updateUnsyncedIndicator();
+    } catch (_) {
+      showToast('⚠️ Penyimpanan penuh, coba pakai gambar logo yang lebih kecil.', 3800);
+    }
+  }
+
+  function updateUnsyncedIndicator() {
+    const dot = document.getElementById('unsynced-dot');
+    if (!dot) return;
+    dot.classList.toggle('visible', localStorage.getItem(UNSYNCED_KEY) === '1');
+  }
+
+  /* 3. Splash Intro & Jam */
+  function runSplashIntro() {
+    const bar = document.getElementById('splash-progress-bar');
+    const splash = document.getElementById('splash-screen');
+
+    requestAnimationFrame(() => {
+      if (bar) bar.style.width = '100%';
+    });
+
+    setTimeout(() => {
+      if (splash) splash.classList.add('fade-out');
+      document.body.classList.remove('is-loading');
+      document.body.classList.add('portal-ready');
+      setTimeout(() => {
+        if (splash) splash.style.display = 'none';
+        positionCategoryIndicator();
+      }, 620);
+    }, 1100);
+  }
+
+  function initClockAndGreeting() {
+    const clockEl = document.getElementById('clock-time');
+    const greetEl = document.getElementById('hero-greeting');
+
+    const update = () => {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      if (clockEl) clockEl.textContent = `${hh}:${mm}`;
+
+      const h = now.getHours();
+      let greet = 'Halo, Selamat Malam!';
+      if (h >= 4 && h < 11) greet = 'Halo, Selamat Pagi!';
+      else if (h >= 11 && h < 15) greet = 'Halo, Selamat Siang!';
+      else if (h >= 15 && h < 18) greet = 'Halo, Selamat Sore!';
+
+      if (greetEl) greetEl.textContent = greet;
+    };
+
+    update();
+    setInterval(update, 15000);
+  }
+
+  /* 4. Branding & Logo Utama */
+  function renderLogoInto(container, logoValue) {
+    if (!container) return;
+    if (logoValue && (logoValue.startsWith('data:image') || logoValue.startsWith('http') || logoValue.startsWith('./') || logoValue.startsWith('assets/'))) {
+      container.innerHTML = `<img src="${escapeAttr(logoValue)}" alt="Logo" loading="eager" />`;
+    } else {
+      container.innerHTML = createDefaultSvgLogo();
+    }
+  }
+
+  function renderBranding() {
+    const { name, tagline, logo } = state.config.branding;
+    const brandName = name || 'ANARA TECH';
+    const brandTagline = tagline || 'Portal Aplikasi Saya';
+
+    document.title = `${brandName} — Portal Aplikasi`;
+
+    ['splash-brand-name', 'nav-brand-name', 'hero-brand-title', 'showcase-brand-name', 'footer-brand-name'].forEach(
+      (id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = brandName;
+      }
+    );
+
+    const splashTag = document.getElementById('splash-tagline');
+    if (splashTag) splashTag.textContent = brandTagline;
+
+    ['splash-logo-container', 'nav-logo-container', 'hero-logo-container', 'footer-logo-container', 'main-logo-preview'].forEach(
+      (id) => {
+        renderLogoInto(document.getElementById(id), logo);
+      }
+    );
+
+    const nameInput = document.getElementById('portal-name-input');
+    const tagInput = document.getElementById('portal-tagline-input');
+    if (nameInput) nameInput.value = brandName;
+    if (tagInput) tagInput.value = brandTagline;
+  }
+
+  /* 5. Kategori & Indikator Geser */
+  function renderCategories() {
+    const tabsWrap = document.getElementById('category-tabs');
+    if (!tabsWrap) return;
+
+    const apps = state.config.apps;
+    const cats = state.config.categories;
+
+    tabsWrap.innerHTML = `<div class="category-indicator" id="category-indicator"></div>`;
+
+    const allList = [{ id: 'all', name: 'Semua', icon: '🌐' }, ...cats];
+
+    allList.forEach((cat) => {
+      const count = cat.id === 'all' ? apps.length : apps.filter((a) => a.category === cat.id).length;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `cat-pill ripple-target${state.activeCategory === cat.id ? ' active' : ''}`;
+      btn.dataset.cat = cat.id;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', state.activeCategory === cat.id ? 'true' : 'false');
+      btn.innerHTML = `<span>${escapeHtml(cat.icon || '📁')}</span><span>${escapeHtml(cat.name)}</span><span class="cat-count">${count}</span>`;
+
+      btn.addEventListener('click', (e) => {
+        createRipple(e, btn);
+        if (state.activeCategory === cat.id) return;
+        state.activeCategory = cat.id;
+        renderCategories();
+        renderApps();
+        const label = cat.id === 'all' ? 'Semua Aplikasi' : cat.name;
+        showToast(`${cat.icon || '📂'} Menampilkan: ${label}`, 1600);
+      });
+
+      tabsWrap.appendChild(btn);
+    });
+
+    const statApps = document.getElementById('stat-total-apps');
+    const statCats = document.getElementById('stat-total-cats');
+    if (statApps) statApps.textContent = apps.length;
+    if (statCats) statCats.textContent = cats.length;
+
+    const select = document.getElementById('app-category');
+    if (select) {
+      const prev = select.value;
+      select.innerHTML = cats
+        .map((c) => `<option value="${escapeAttr(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`)
+        .join('');
+      if (prev && cats.some((c) => c.id === prev)) {
+        select.value = prev;
+      }
+    }
+
+    requestAnimationFrame(positionCategoryIndicator);
+  }
+
+  function positionCategoryIndicator() {
+    const indicator = document.getElementById('category-indicator');
+    const activeBtn = document.querySelector('.cat-pill.active');
+    if (!indicator || !activeBtn) return;
+
+    indicator.style.width = `${activeBtn.offsetWidth}px`;
+    indicator.style.transform = `translateX(${activeBtn.offsetLeft - 6}px)`;
+  }
+
+  /* 6. Grid Aplikasi & Animasi Buka */
+  function buildAppLogoMarkup(app) {
+    const logo = (app.logo || '').trim();
+    if (logo && (logo.startsWith('data:image') || logo.startsWith('http://') || logo.startsWith('https://') || logo.startsWith('./') || logo.startsWith('assets/'))) {
+      return `<img src="${escapeAttr(logo)}" alt="${escapeAttr(app.name)}" loading="lazy" onerror="this.remove()" />`;
+    }
+    if (logo) {
+      return `<span>${escapeHtml(logo)}</span>`;
+    }
+    const initials = (app.name || 'AP')
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0] || '')
+      .join('')
+      .toUpperCase();
+    return `<span class="app-logo-monogram">${escapeHtml(initials)}</span>`;
+  }
+
+  function extractHost(url) {
+    try {
+      const u = new URL(url);
+      return u.hostname.replace(/^www\./, '');
+    } catch (_) {
+      return url;
+    }
+  }
+
+  function renderApps() {
+    const grid = document.getElementById('apps-grid');
+    const emptyState = document.getElementById('empty-state');
+    const titleEl = document.getElementById('active-category-title');
+    const countEl = document.getElementById('visible-apps-count');
+    if (!grid) return;
+
+    const q = state.searchQuery.trim().toLowerCase();
+    const catMap = Object.fromEntries(state.config.categories.map((c) => [c.id, c]));
+
+    const filtered = state.config.apps.filter((app) => {
+      const matchCat = state.activeCategory === 'all' || app.category === state.activeCategory;
+      if (!matchCat) return false;
+      if (!q) return true;
+      const catName = (catMap[app.category]?.name || '').toLowerCase();
+      return (
+        app.name.toLowerCase().includes(q) ||
+        (app.desc || '').toLowerCase().includes(q) ||
+        app.url.toLowerCase().includes(q) ||
+        catName.includes(q)
+      );
+    });
+
+    if (titleEl) {
+      if (q) {
+        titleEl.textContent = `Hasil cari "${state.searchQuery}"`;
+      } else if (state.activeCategory === 'all') {
+        titleEl.textContent = 'Semua Aplikasi';
+      } else {
+        const c = catMap[state.activeCategory];
+        titleEl.textContent = c ? `${c.icon} ${c.name}` : 'Aplikasi';
+      }
+    }
+
+    if (countEl) countEl.textContent = `${filtered.length} aplikasi`;
+
+    grid.innerHTML = '';
+    grid.classList.toggle('compact-mode', state.compactMode);
+
+    if (filtered.length === 0) {
+      emptyState?.classList.remove('hidden');
+      return;
+    }
+    emptyState?.classList.add('hidden');
+
+    filtered.forEach((app, idx) => {
+      const cat = catMap[app.category];
+      const card = document.createElement('article');
+      card.className = 'app-card ripple-target';
+      card.style.setProperty('--i', idx);
+      card.style.setProperty('--accent', app.accent || '#19B5A5');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', `Buka ${app.name}`);
+
+      card.innerHTML = `
+        <div class="app-card-top">
+          <div class="app-logo-frame">${buildAppLogoMarkup(app)}</div>
+          <span class="app-cat-tag">${escapeHtml(cat ? `${cat.icon} ${cat.name}` : 'Umum')}</span>
+        </div>
+        <div class="app-card-body">
+          <h3 class="app-title">${escapeHtml(app.name)}</h3>
+          <p class="app-desc">${escapeHtml(app.desc || 'Klik buat langsung buka aplikasi ini.')}</p>
+        </div>
+        <div class="app-card-footer">
+          <span class="app-host">${escapeHtml(extractHost(app.url))}</span>
+          <span class="app-launch-pill">
+            Buka
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </div>
+      `;
+
+      const handleLaunch = (e) => {
+        createRipple(e, card);
+        launchApp(app);
+      };
+
+      card.addEventListener('click', handleLaunch);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          launchApp(app);
+        }
+      });
+
+      attachDesktopTilt(card);
+      grid.appendChild(card);
+    });
+  }
+
+  function launchApp(app) {
+    const overlay = document.getElementById('launch-overlay');
+    const iconEl = document.getElementById('launch-app-icon');
+    const nameEl = document.getElementById('launch-app-name');
+    const urlEl = document.getElementById('launch-app-url');
+
+    if (iconEl) iconEl.innerHTML = buildAppLogoMarkup(app);
+    if (nameEl) nameEl.textContent = `Lagi buka ${app.name}...`;
+    if (urlEl) urlEl.textContent = app.url;
+
+    overlay?.classList.add('active');
+
+    setTimeout(() => {
+      const target = app.openMode === '_self' ? '_self' : '_blank';
+      if (target === '_blank') {
+        window.open(app.url, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = app.url;
+      }
+      setTimeout(() => {
+        overlay?.classList.remove('active');
+      }, 260);
+    }, 520);
+  }
+
+  function attachDesktopTilt(el) {
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    el.addEventListener('mousemove', (e) => {
+      const rect = el.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      el.style.transform = `translateY(-6px) perspective(700px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
+    });
+    el.addEventListener('mouseleave', () => {
+      el.style.transform = '';
+    });
+  }
+
+  /* 7. Modal Atur Portal */
+  function openSetupModal(tabName = 'apps') {
+    const modal = document.getElementById('setup-modal');
+    if (!modal) return;
+    switchModalTab(tabName);
+    renderManagedLists();
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeSetupModal() {
+    const modal = document.getElementById('setup-modal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+  }
+
+  function switchModalTab(tabName) {
+    document.querySelectorAll('.modal-tab').forEach((btn) => {
+      const active = btn.dataset.tab === tabName;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tab-pane').forEach((pane) => {
+      pane.classList.toggle('active', pane.id === `tab-${tabName}`);
+    });
+  }
+
+  function updateAppLogoPreview(logoVal) {
+    const preview = document.getElementById('app-logo-preview');
+    if (!preview) return;
+    if (logoVal && (logoVal.startsWith('data:image') || logoVal.startsWith('http') || logoVal.startsWith('./'))) {
+      preview.innerHTML = `<img src="${escapeAttr(logoVal)}" alt="Preview Logo" />`;
+    } else if (logoVal) {
+      preview.innerHTML = `<span>${escapeHtml(logoVal)}</span>`;
+    } else {
+      preview.innerHTML = `<span>🚀</span>`;
+    }
+    preview.classList.remove('pop');
+    void preview.offsetWidth;
+    preview.classList.add('pop');
+  }
+
+  function resetAppForm() {
+    document.getElementById('app-edit-id').value = '';
+    document.getElementById('app-name').value = '';
+    document.getElementById('app-url').value = '';
+    document.getElementById('app-desc').value = '';
+    document.getElementById('app-logo-url').value = '';
+    document.getElementById('app-logo-file').value = '';
+    document.getElementById('app-open-mode').value = '_blank';
+    document.getElementById('app-form-title').textContent = 'Tambah Aplikasi Baru';
+    document.getElementById('btn-save-app').textContent = 'Simpan Aplikasi';
+    document.getElementById('btn-cancel-edit').classList.add('hidden');
+    state.tempAppLogo = '';
+    setAccentSwatch('#19B5A5');
+    updateAppLogoPreview('');
+  }
+
+  function setAccentSwatch(color) {
+    document.getElementById('app-accent').value = color;
+    document.querySelectorAll('#app-accent-swatches .swatch').forEach((sw) => {
+      sw.classList.toggle('active', sw.dataset.color.toLowerCase() === color.toLowerCase());
+    });
+  }
+
+  function populateEditApp(app) {
+    document.getElementById('app-edit-id').value = app.id;
+    document.getElementById('app-name').value = app.name;
+    document.getElementById('app-category').value = app.category;
+    document.getElementById('app-url').value = app.url;
+    document.getElementById('app-desc').value = app.desc || '';
+    document.getElementById('app-open-mode').value = app.openMode || '_blank';
+    state.tempAppLogo = app.logo || '';
+    document.getElementById('app-logo-url').value = app.logo && !app.logo.startsWith('data:image') ? app.logo : '';
+    setAccentSwatch(app.accent || '#19B5A5');
+    updateAppLogoPreview(app.logo || '');
+
+    document.getElementById('app-form-title').textContent = `Edit: ${app.name}`;
+    document.getElementById('btn-save-app').textContent = 'Simpan Perubahan';
+    document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+    document.querySelector('.modal-body')?.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderManagedLists() {
+    const appsList = document.getElementById('managed-apps-list');
+    const appsCount = document.getElementById('managed-apps-count');
+    const catMap = Object.fromEntries(state.config.categories.map((c) => [c.id, c]));
+
+    if (appsCount) appsCount.textContent = `${state.config.apps.length} item`;
+    if (appsList) {
+      appsList.innerHTML = '';
+      state.config.apps.forEach((app, index) => {
+        const item = document.createElement('div');
+        item.className = 'managed-item';
+        item.innerHTML = `
+          <div class="managed-item-left">
+            <div class="managed-thumb">${buildAppLogoMarkup(app)}</div>
+            <div class="managed-info">
+              <strong>${escapeHtml(app.name)}</strong>
+              <span>${escapeHtml(catMap[app.category]?.name || 'Umum')} • ${escapeHtml(extractHost(app.url))}</span>
+            </div>
+          </div>
+          <div class="managed-actions">
+            <button type="button" class="btn-mini" data-act="up" title="Geser ke atas" ${index === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="btn-mini" data-act="down" title="Geser ke bawah" ${index === state.config.apps.length - 1 ? 'disabled' : ''}>↓</button>
+            <button type="button" class="btn-mini" data-act="edit" title="Edit">✏️</button>
+            <button type="button" class="btn-mini danger" data-act="delete" title="Hapus">🗑️</button>
+          </div>
+        `;
+
+        item.querySelector('[data-act="up"]')?.addEventListener('click', () => {
+          if (index === 0) return;
+          const arr = state.config.apps;
+          [arr[index - 1], arr[index]] = [arr[index], arr[index - 1]];
+          saveConfig();
+          renderAll();
+          showToast('↕️ Urutan aplikasi digeser', 1500);
+        });
+
+        item.querySelector('[data-act="down"]')?.addEventListener('click', () => {
+          const arr = state.config.apps;
+          if (index >= arr.length - 1) return;
+          [arr[index], arr[index + 1]] = [arr[index + 1], arr[index]];
+          saveConfig();
+          renderAll();
+          showToast('↕️ Urutan aplikasi digeser', 1500);
+        });
+
+        item.querySelector('[data-act="edit"]')?.addEventListener('click', () => {
+          populateEditApp(app);
+          showToast(`✏️ Lagi edit ${app.name}`, 1600);
+        });
+
+        item.querySelector('[data-act="delete"]')?.addEventListener('click', () => {
+          state.config.apps = state.config.apps.filter((a) => a.id !== app.id);
+          saveConfig();
+          renderAll();
+          showToast(`🗑️ ${app.name} dihapus`, 2200);
+        });
+
+        appsList.appendChild(item);
+      });
+    }
+
+    const catsList = document.getElementById('managed-cats-list');
+    const catsCount = document.getElementById('managed-cats-count');
+    if (catsCount) catsCount.textContent = `${state.config.categories.length} kategori`;
+
+    if (catsList) {
+      catsList.innerHTML = '';
+      state.config.categories.forEach((cat) => {
+        const count = state.config.apps.filter((a) => a.category === cat.id).length;
+        const item = document.createElement('div');
+        item.className = 'managed-item';
+        item.innerHTML = `
+          <div class="managed-item-left">
+            <div class="managed-thumb">${escapeHtml(cat.icon || '📁')}</div>
+            <div class="managed-info">
+              <strong>${escapeHtml(cat.name)}</strong>
+              <span>${count} aplikasi</span>
+            </div>
+          </div>
+          <div class="managed-actions">
+            <button type="button" class="btn-mini danger" data-act="del-cat" title="Hapus kategori">🗑️</button>
+          </div>
+        `;
+
+        item.querySelector('[data-act="del-cat"]')?.addEventListener('click', () => {
+          if (state.config.categories.length <= 1) {
+            showToast('⚠️ Minimal harus ada 1 kategori ya.', 2400);
+            return;
+          }
+          state.config.categories = state.config.categories.filter((c) => c.id !== cat.id);
+          const fallbackCatId = state.config.categories[0].id;
+          state.config.apps.forEach((a) => {
+            if (a.category === cat.id) a.category = fallbackCatId;
+          });
+          if (state.activeCategory === cat.id) state.activeCategory = 'all';
+          saveConfig();
+          renderAll();
+          showToast(`🗑️ Kategori "${cat.name}" dihapus`, 2200);
+        });
+
+        catsList.appendChild(item);
+      });
+    }
+  }
+
+  /* 8. Kompresi Gambar Logo */
+  function compressImageFile(file, maxSize = 256) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let { width, height } = img;
+          if (width > height && width > maxSize) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else if (height > maxSize) {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/png', 0.9));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* 9. Export / Copy GitHub config.json */
+  function exportConfigFile() {
+    const json = JSON.stringify(state.config, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'config.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    localStorage.removeItem(UNSYNCED_KEY);
+    updateUnsyncedIndicator();
+    showToast('✅ config.json terunduh! Tinggal upload ke GitHub.', 3400);
+  }
+
+  async function copyConfigJson() {
+    const json = JSON.stringify(state.config, null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      showToast('📋 JSON sudah disalin!', 2400);
+    } catch (_) {
+      showToast('⚠️ Gagal salin otomatis, pakai tombol Download aja.', 2600);
+    }
+  }
+
+  /* 10. Ripple & Toast */
+  function createRipple(event, target) {
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const ripple = document.createElement('span');
+    ripple.className = 'ripple-wave';
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+
+    const clientX = event?.clientX ?? rect.left + rect.width / 2;
+    const clientY = event?.clientY ?? rect.top + rect.height / 2;
+    ripple.style.left = `${clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${clientY - rect.top - size / 2}px`;
+
+    target.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 580);
+  }
+
+  function showToast(message, duration = 2500) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = message;
+    container.appendChild(el);
+
+    setTimeout(() => {
+      el.classList.add('leaving');
+      setTimeout(() => el.remove(), 280);
+    }, duration);
+  }
+
+  /* 11. Helpers & Events */
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function escapeAttr(str) {
+    return escapeHtml(str);
+  }
+
+  function renderAll() {
+    renderBranding();
+    renderCategories();
+    renderApps();
+    renderManagedLists();
+  }
+
+  function bindEvents() {
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('.ripple-target');
+      if (target && !target.classList.contains('app-card') && !target.classList.contains('cat-pill')) {
+        createRipple(e, target);
+      }
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        document.getElementById('navbar')?.classList.toggle('scrolled', window.scrollY > 18);
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('resize', positionCategoryIndicator);
+
+    document.getElementById('btn-view-toggle')?.addEventListener('click', () => {
+      state.compactMode = !state.compactMode;
+      renderApps();
+      showToast(state.compactMode ? '🔲 Tampilan ringkas aktif' : '🗂️ Tampilan lengkap aktif', 1800);
+    });
+
+    document.getElementById('btn-open-setup')?.addEventListener('click', () => openSetupModal('apps'));
+    document.getElementById('btn-quick-add-app')?.addEventListener('click', () => openSetupModal('apps'));
+    document.getElementById('btn-empty-add')?.addEventListener('click', () => openSetupModal('apps'));
+    document.getElementById('btn-footer-setup')?.addEventListener('click', () => openSetupModal('apps'));
+    document.getElementById('btn-quick-logo')?.addEventListener('click', () => openSetupModal('branding'));
+    document.getElementById('btn-footer-export')?.addEventListener('click', exportConfigFile);
+    document.getElementById('btn-close-setup')?.addEventListener('click', closeSetupModal);
+
+    document.getElementById('setup-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'setup-modal') closeSetupModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeSetupModal();
+    });
+
+    document.querySelectorAll('.modal-tab').forEach((tab) => {
+      tab.addEventListener('click', () => switchModalTab(tab.dataset.tab));
+    });
+
+    const searchInput = document.getElementById('search-input');
+    const searchClear = document.getElementById('search-clear');
+    searchInput?.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      searchClear?.classList.toggle('visible', state.searchQuery.length > 0);
+      renderApps();
+    });
+
+    searchClear?.addEventListener('click', () => {
+      state.searchQuery = '';
+      if (searchInput) searchInput.value = '';
+      searchClear.classList.remove('visible');
+      renderApps();
+      searchInput?.focus();
+    });
+
+    document.querySelectorAll('#app-accent-swatches .swatch').forEach((sw) => {
+      sw.addEventListener('click', () => setAccentSwatch(sw.dataset.color));
+    });
+
+    document.getElementById('app-logo-url')?.addEventListener('input', (e) => {
+      state.tempAppLogo = e.target.value.trim();
+      updateAppLogoPreview(state.tempAppLogo);
+    });
+
+    document.getElementById('app-logo-file')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFile(file, 220);
+        state.tempAppLogo = dataUrl;
+        document.getElementById('app-logo-url').value = '';
+        updateAppLogoPreview(dataUrl);
+        showToast('🖼️ Logo aplikasi udah siap!', 2000);
+      } catch (_) {
+        showToast('⚠️ Gagal baca file gambarnya.', 2400);
+      }
+    });
+
+    document.getElementById('btn-clear-app-logo')?.addEventListener('click', () => {
+      state.tempAppLogo = '';
+      document.getElementById('app-logo-url').value = '';
+      document.getElementById('app-logo-file').value = '';
+      updateAppLogoPreview('');
+    });
+
+    document.getElementById('btn-cancel-edit')?.addEventListener('click', resetAppForm);
+
+    document.getElementById('app-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('app-edit-id').value;
+      const name = document.getElementById('app-name').value.trim();
+      let url = document.getElementById('app-url').value.trim();
+      const category = document.getElementById('app-category').value;
+      const desc = document.getElementById('app-desc').value.trim();
+      const accent = document.getElementById('app-accent').value || '#19B5A5';
+      const openMode = document.getElementById('app-open-mode').value || '_blank';
+
+      if (!name || !url) return;
+      if (!/^https?:\/\//i.test(url)) {
+        url = `https://${url}`;
+      }
+
+      const logo = state.tempAppLogo || document.getElementById('app-logo-url').value.trim();
+
+      if (editId) {
+        const idx = state.config.apps.findIndex((a) => a.id === editId);
+        if (idx !== -1) {
+          state.config.apps[idx] = { id: editId, name, url, category, desc, logo, accent, openMode };
+        }
+        showToast(`✅ "${name}" udah diupdate!`, 2300);
+      } else {
+        state.config.apps.push({
+          id: `app-${Date.now()}`,
+          name,
+          url,
+          category,
+          desc,
+          logo,
+          accent,
+          openMode
+        });
+        showToast(`🚀 "${name}" berhasil ditambah!`, 2300);
+      }
+
+      saveConfig();
+      resetAppForm();
+      renderAll();
+    });
+
+    document.getElementById('cat-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const icon = document.getElementById('cat-icon').value.trim() || '📁';
+      const name = document.getElementById('cat-name').value.trim();
+      if (!name) return;
+
+      const id = name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `cat-${Date.now()}`;
+
+      if (state.config.categories.some((c) => c.id === id)) {
+        showToast('⚠️ Kategori itu udah ada.', 2200);
+        return;
+      }
+
+      state.config.categories.push({ id, name, icon });
+      document.getElementById('cat-name').value = '';
+      saveConfig();
+      renderAll();
+      showToast(`✨ Kategori "${name}" ditambah!`, 2200);
+    });
+
+    document.getElementById('main-logo-file')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFile(file, 320);
+        state.config.branding.logo = dataUrl;
+        saveConfig();
+        renderBranding();
+        const preview = document.getElementById('main-logo-preview');
+        preview?.classList.remove('pop');
+        void preview?.offsetWidth;
+        preview?.classList.add('pop');
+        showToast('✨ Logo utama berhasil diganti!', 2500);
+      } catch (_) {
+        showToast('⚠️ Gagal upload logo utama.', 2400);
+      }
+    });
+
+    document.getElementById('btn-reset-main-logo')?.addEventListener('click', () => {
+      state.config.branding.logo = '';
+      document.getElementById('main-logo-file').value = '';
+      saveConfig();
+      renderBranding();
+      showToast('↺ Balik ke logo bawaan ANARA TECH', 2200);
+    });
+
+    document.getElementById('btn-save-branding')?.addEventListener('click', () => {
+      const name = document.getElementById('portal-name-input').value.trim() || 'ANARA TECH';
+      const tagline = document.getElementById('portal-tagline-input').value.trim() || 'Portal Aplikasi Saya';
+      state.config.branding.name = name;
+      state.config.branding.tagline = tagline;
+      saveConfig();
+      renderBranding();
+      showToast('✅ Nama & logo portal disimpan!', 2200);
+    });
+
+    document.getElementById('btn-export-config')?.addEventListener('click', exportConfigFile);
+    document.getElementById('btn-copy-config')?.addEventListener('click', copyConfigJson);
+
+    document.getElementById('import-config-file')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.apps || !parsed.categories) throw new Error('Invalid');
+          state.config = parsed;
+          state.activeCategory = 'all';
+          saveConfig(false);
+          renderAll();
+          showToast('✅ config.json berhasil di-import!', 2600);
+        } catch (_) {
+          showToast('⚠️ File JSON nggak valid.', 2600);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-reset-all')?.addEventListener('click', () => {
+      if (!confirm('Reset semua aplikasi, kategori, dan logo ke pengaturan awal?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(UNSYNCED_KEY);
+      state.config = structuredClone(FALLBACK_CONFIG);
+      state.activeCategory = 'all';
+      renderAll();
+      updateUnsyncedIndicator();
+      showToast('↺ Portal balik ke pengaturan awal.', 2200);
+    });
+  }
+
+  async function init() {
+    initMobileZoomLock();
+    initClockAndGreeting();
+    await loadConfig();
+    renderAll();
+    bindEvents();
+    runSplashIntro();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
