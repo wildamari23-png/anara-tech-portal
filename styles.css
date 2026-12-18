@@ -699,15 +699,18 @@ button {
    ========================================================================== */
 .hero-section {
   position: relative;
-  padding: 42px 0 112px;
+  padding: 36px 0 54px;
+  min-height: calc(100dvh - 170px);
+  display: flex;
+  align-items: center;
   overflow: hidden;
 }
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 1.25fr 0.85fr;
+  grid-template-columns: 1.02fr 1.08fr;
   align-items: center;
-  gap: 36px;
+  gap: 32px;
 }
 
 .hero-pill {
@@ -943,12 +946,101 @@ button {
   flex-shrink: 0;
 }
 
+/* Category Tabs inside Hero Dock Card */
+.dock-cats-scroll {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  margin-bottom: 14px;
+  padding-bottom: 2px;
+}
+
+.dock-cats-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.dock-cats {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(15, 37, 47, 0.055);
+}
+
+.dock-cat-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--teal), #0EA5E9);
+  box-shadow: 0 5px 14px rgba(25, 181, 165, 0.3);
+  transition: transform 0.34s var(--spring), width 0.34s var(--spring);
+  z-index: 0;
+}
+
+.dock-cats .cat-pill {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.22s ease, transform 0.2s var(--bounce);
+}
+
+.dock-cats .cat-pill.active {
+  color: #FFFFFF;
+}
+
+.dock-cats .cat-pill .cat-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(15, 37, 47, 0.08);
+  color: var(--text-muted);
+}
+
+.dock-cats .cat-pill.active .cat-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+}
+
+.dock-empty {
+  text-align: center;
+  padding: 28px 12px;
+  color: var(--text-muted);
+}
+
+.dock-empty span {
+  display: block;
+  font-size: 1.8rem;
+  margin-bottom: 6px;
+}
+
+.dock-empty p {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+}
+
 .dock-grid {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px 10px;
-  max-height: 280px;
+  max-height: 320px;
   overflow-y: auto;
   padding: 4px 2px 6px;
   scrollbar-width: thin;
@@ -1007,10 +1099,30 @@ button {
 }
 
 .dock-app-icon img.auto-favicon {
-  width: 68%;
-  height: 68%;
+  width: 72%;
+  height: 72%;
   object-fit: contain;
-  border-radius: 7px;
+  border-radius: 8px;
+  animation: fadeLogoIn 0.28s var(--spring);
+}
+
+.app-logo-monogram-badge {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--accent, #19B5A5), color-mix(in srgb, var(--accent, #19B5A5) 68%, #0F252F));
+  color: #FFFFFF;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 1.08rem;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+@keyframes fadeLogoIn {
+  from { opacity: 0; transform: scale(0.78); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .dock-app-name {
@@ -2336,11 +2448,17 @@ body.portal-ready .reveal-item {
 @media (max-width: 860px) {
   .hero-grid {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 20px;
   }
 
   .hero-section {
-    padding: 20px 0 88px;
+    padding: 18px 0 36px;
+    min-height: auto;
+    display: block;
+  }
+
+  .hero-right {
+    order: -1;
   }
 
   .hero-dock-card {
