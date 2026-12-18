@@ -1,9 +1,9 @@
-const CACHE_NAME = 'anara-tech-portal-v6';
+const CACHE_NAME = 'anara-tech-portal-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=6',
-  './app.js?v=6',
+  './styles.css?v=7',
+  './app.js?v=7',
   './config.json',
   './manifest.webmanifest',
   './icon-192.png',
