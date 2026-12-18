@@ -5,8 +5,13 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'anara_tech_portal_config_v3';
-  const UNSYNCED_KEY = 'anara_tech_portal_unsynced_v3';
+  const STORAGE_KEY = 'anara_tech_portal_data';
+  const LEGACY_STORAGE_KEYS = [
+    'anara_tech_portal_config_v2',
+    'anara_tech_portal_config_v1',
+    'anara_tech_portal_config_v3'
+  ];
+  const UNSYNCED_KEY = 'anara_tech_portal_unsynced';
 
   let deferredInstallPrompt = null;
   let isStandaloneInstalled =
@@ -166,12 +171,28 @@
       }
     } catch (_) {}
 
-    const savedRaw = localStorage.getItem(STORAGE_KEY);
-    if (savedRaw) {
+    // 1. Cek penyimpanan permanen terlebih dahulu
+    const primaryRaw = localStorage.getItem(STORAGE_KEY);
+    if (primaryRaw) {
       try {
-        const parsed = JSON.parse(savedRaw);
+        const parsed = JSON.parse(primaryRaw);
         if (parsed && Array.isArray(parsed.apps) && Array.isArray(parsed.categories)) {
           state.config = parsed;
+          updateUnsyncedIndicator();
+          return;
+        }
+      } catch (_) {}
+    }
+
+    // 2. Pulihkan otomatis data lama (v2 / v1 / v3) agar link yang sudah dimasukkan tidak pernah hilang!
+    for (const oldKey of LEGACY_STORAGE_KEYS) {
+      const oldRaw = localStorage.getItem(oldKey);
+      if (!oldRaw) continue;
+      try {
+        const parsed = JSON.parse(oldRaw);
+        if (parsed && Array.isArray(parsed.apps) && Array.isArray(parsed.categories)) {
+          state.config = parsed;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
           updateUnsyncedIndicator();
           return;
         }
@@ -446,6 +467,7 @@
 
     if (filtered.length === 0) {
       emptyState?.classList.remove('hidden');
+      renderHeroDock([]);
       return;
     }
     emptyState?.classList.add('hidden');
@@ -497,6 +519,50 @@
       attachDesktopTilt(card);
       grid.appendChild(card);
     });
+
+    renderHeroDock(filtered);
+  }
+
+  function renderHeroDock(filteredApps) {
+    const dockGrid = document.getElementById('hero-dock-grid');
+    const dockCount = document.getElementById('dock-apps-count');
+    if (!dockGrid) return;
+
+    const list = Array.isArray(filteredApps) ? filteredApps : state.config.apps;
+    if (dockCount) dockCount.textContent = `${list.length} App`;
+
+    dockGrid.innerHTML = '';
+
+    list.forEach((app, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dock-app-btn ripple-target';
+      btn.style.setProperty('--i', idx);
+      btn.style.setProperty('--accent', app.accent || '#19B5A5');
+      btn.title = `${app.name} — ${app.url}`;
+      btn.innerHTML = `
+        <span class="dock-app-icon">${buildAppLogoMarkup(app)}</span>
+        <span class="dock-app-name">${escapeHtml(app.name)}</span>
+      `;
+      btn.addEventListener('click', (e) => {
+        createRipple(e, btn);
+        launchApp(app);
+      });
+      dockGrid.appendChild(btn);
+    });
+
+    // Tombol cepat + Tambah di akhir grid ikon kecil
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'dock-app-btn dock-add-btn ripple-target';
+    addBtn.style.setProperty('--i', list.length);
+    addBtn.title = 'Tambah aplikasi baru';
+    addBtn.innerHTML = `
+      <span class="dock-app-icon">+</span>
+      <span class="dock-app-name">Tambah</span>
+    `;
+    addBtn.addEventListener('click', () => openSetupModal('apps'));
+    dockGrid.appendChild(addBtn);
   }
 
   function launchApp(app) {
@@ -880,10 +946,10 @@
     });
 
     document.getElementById('btn-open-setup')?.addEventListener('click', () => openSetupModal('apps'));
+    document.getElementById('btn-dock-manage')?.addEventListener('click', () => openSetupModal('apps'));
     document.getElementById('btn-quick-add-app')?.addEventListener('click', () => openSetupModal('apps'));
     document.getElementById('btn-empty-add')?.addEventListener('click', () => openSetupModal('apps'));
     document.getElementById('btn-footer-setup')?.addEventListener('click', () => openSetupModal('apps'));
-    document.getElementById('btn-quick-logo')?.addEventListener('click', () => openSetupModal('branding'));
     document.getElementById('btn-footer-export')?.addEventListener('click', exportConfigFile);
     document.getElementById('btn-close-setup')?.addEventListener('click', closeSetupModal);
 
@@ -1097,8 +1163,9 @@
     });
 
     document.getElementById('btn-reset-all')?.addEventListener('click', () => {
-      if (!confirm('Reset semua aplikasi, kategori, dan logo ke pengaturan awal?')) return;
+      if (!confirm('Reset semua aplikasi dan kategori ke pengaturan awal?')) return;
       localStorage.removeItem(STORAGE_KEY);
+      LEGACY_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
       localStorage.removeItem(UNSYNCED_KEY);
       state.config = structuredClone(FALLBACK_CONFIG);
       state.activeCategory = 'all';
