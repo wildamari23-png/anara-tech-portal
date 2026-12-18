@@ -579,6 +579,134 @@ button {
   color: #059669;
 }
 
+/* JARVIS Voice Button & Equalizer Bars */
+.btn-jarvis {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(14, 165, 233, 0.35);
+  background: linear-gradient(135deg, #F0FDFA, #E0F2FE);
+  color: #0369A1;
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.22s var(--bounce), box-shadow 0.22s, background 0.22s;
+}
+
+.btn-jarvis:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.24);
+}
+
+.btn-jarvis:active {
+  transform: scale(0.94);
+}
+
+.btn-jarvis.speaking {
+  background: linear-gradient(135deg, var(--teal), #0EA5E9);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 0 20px rgba(14, 165, 233, 0.45);
+}
+
+.jarvis-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 14px;
+}
+
+.jarvis-bars span {
+  width: 3px;
+  height: 5px;
+  border-radius: 99px;
+  background: currentColor;
+  transition: height 0.2s;
+}
+
+.jarvis-bars span:nth-child(2) { height: 11px; }
+.jarvis-bars span:nth-child(3) { height: 7px; }
+
+.btn-jarvis.speaking .jarvis-bars span,
+.jarvis-bars.active span {
+  animation: eqBounce 0.65s ease-in-out infinite alternate;
+}
+
+.btn-jarvis.speaking .jarvis-bars span:nth-child(2),
+.jarvis-bars.active span:nth-child(2) { animation-delay: 0.15s; }
+
+.btn-jarvis.speaking .jarvis-bars span:nth-child(3),
+.jarvis-bars.active span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes eqBounce {
+  from { height: 4px; }
+  to { height: 14px; }
+}
+
+.jarvis-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 9600;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+  border-radius: 99px;
+  border: 1.5px solid rgba(14, 165, 233, 0.42);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-main);
+  box-shadow: 0 16px 38px rgba(14, 165, 233, 0.24);
+  cursor: pointer;
+  animation: jarvisFloatIn 0.45s var(--bounce) both;
+}
+
+.jarvis-orb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--teal), #0EA5E9);
+  box-shadow: 0 0 0 5px rgba(14, 165, 233, 0.2);
+  animation: pulseDot 1.4s infinite;
+  flex-shrink: 0;
+}
+
+.jarvis-banner-text {
+  text-align: left;
+  line-height: 1.2;
+}
+
+.jarvis-banner-text strong {
+  display: block;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: #0369A1;
+}
+
+.jarvis-banner-text small {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.jarvis-banner .jarvis-bars {
+  color: var(--teal);
+}
+
+@keyframes jarvisFloatIn {
+  from { opacity: 0; transform: translate(-50%, 24px) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
 .btn-install-hero {
   display: inline-flex;
   align-items: center;
@@ -1001,7 +1129,9 @@ button {
 }
 
 .dock-cats .cat-pill.active {
-  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--teal), #0EA5E9) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 5px 14px rgba(25, 181, 165, 0.3);
 }
 
 .dock-cats .cat-pill .cat-count {
@@ -1014,8 +1144,8 @@ button {
 }
 
 .dock-cats .cat-pill.active .cat-count {
-  background: rgba(255, 255, 255, 0.24);
-  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.26) !important;
+  color: #FFFFFF !important;
 }
 
 .dock-empty {
@@ -1224,142 +1354,7 @@ button {
   fill: var(--teal);
 }
 
-/* ==========================================================================
-   VIBRANT TEAL CATEGORY BAND
-   ========================================================================== */
-.category-band {
-  position: relative;
-  background: linear-gradient(135deg, #19B5A5 0%, #14B8A6 55%, #0EA5E9 100%);
-  color: #FFFFFF;
-  padding: 12px 0 88px;
-}
-
-.category-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.eyebrow-light {
-  display: inline-block;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.84);
-  margin-bottom: 4px;
-}
-
-.section-title-light {
-  margin: 0;
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: clamp(1.38rem, 3vw, 1.85rem);
-  color: #FFFFFF;
-}
-
-.btn-add-app-light {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 17px;
-  border-radius: 13px;
-  border: none;
-  background: #FFFFFF;
-  color: var(--teal-deep);
-  font-weight: 800;
-  font-size: 0.87rem;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgba(10, 56, 60, 0.2);
-  transition: transform 0.25s var(--bounce), box-shadow 0.22s;
-}
-
-.btn-add-app-light:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgba(10, 56, 60, 0.28);
-}
-
-.btn-add-app-light:active {
-  transform: scale(0.94);
-}
-
-/* Sliding Category Tabs */
-.category-tabs-scroll {
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  padding: 4px 2px 8px;
-}
-
-.category-tabs-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.category-tabs {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
-}
-
-.category-indicator {
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: 6px;
-  border-radius: 13px;
-  background: #FFFFFF;
-  box-shadow: 0 8px 20px rgba(10, 56, 60, 0.18);
-  transition: transform 0.36s var(--spring), width 0.36s var(--spring);
-  z-index: 0;
-}
-
-.cat-pill {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 13px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.94);
-  font-weight: 700;
-  font-size: 0.88rem;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.25s ease, transform 0.2s var(--bounce);
-}
-
-.cat-pill:active {
-  transform: scale(0.95);
-}
-
-.cat-pill.active {
-  color: var(--teal-deep);
-}
-
-.cat-pill .cat-count {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  padding: 2px 7px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.22);
-  color: #FFFFFF;
-  transition: background 0.25s, color 0.25s;
-}
-
-.cat-pill.active .cat-count {
-  background: var(--bg-soft);
-  color: var(--teal-deep);
-}
+/* Legacy teal category band removed — categories now live cleanly inside .hero-dock-card */
 
 .wave-cat-bottom {
   bottom: -1px;
@@ -2495,7 +2490,8 @@ body.portal-ready .reveal-item {
     font-size: 0.8rem;
   }
 
-  .btn-install-nav .install-label {
+  .btn-install-nav .install-label,
+  .btn-jarvis .jarvis-label {
     display: none;
   }
 
