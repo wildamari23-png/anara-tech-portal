@@ -5,8 +5,12 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'anara_tech_portal_config_v2';
-  const UNSYNCED_KEY = 'anara_tech_portal_unsynced_v2';
+  const STORAGE_KEY = 'anara_tech_portal_config_v3';
+  const UNSYNCED_KEY = 'anara_tech_portal_unsynced_v3';
+
+  let deferredInstallPrompt = null;
+  let isStandaloneInstalled =
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
   let svgLogoCounter = 0;
 
@@ -44,60 +48,60 @@
       {
         id: 'app-1',
         name: 'Kasir Harian',
-        url: 'https://example.com/kasir',
+        url: 'https://sheets.google.com',
         category: 'toko',
         desc: 'Buat catat transaksi harian, hitung kembalian, dan rekap penjualan.',
-        logo: '🧾',
+        logo: '',
         accent: '#19B5A5',
         openMode: '_blank'
       },
       {
         id: 'app-2',
         name: 'Cek Stok Barang',
-        url: 'https://example.com/stok',
+        url: 'https://drive.google.com',
         category: 'toko',
         desc: 'Pantau barang masuk dan keluar biar stok nggak sampai kosong.',
-        logo: '📦',
+        logo: '',
         accent: '#0EA5E9',
         openMode: '_blank'
       },
       {
         id: 'app-3',
         name: 'Daftar Tugas',
-        url: 'https://example.com/tugas',
+        url: 'https://trello.com',
         category: 'kerjaan',
         desc: 'Catat kerjaan yang harus beres hari ini biar nggak ada yang kelewat.',
-        logo: '📋',
+        logo: '',
         accent: '#6366F1',
         openMode: '_blank'
       },
       {
         id: 'app-4',
-        name: 'Rekap Keuangan',
-        url: 'https://example.com/keuangan',
+        name: 'Rekap Dokumen',
+        url: 'https://docs.google.com',
         category: 'kerjaan',
-        desc: 'Lihat pemasukan, pengeluaran, dan untung bulanan secara rapi.',
-        logo: '📊',
+        desc: 'Buka dan edit dokumen kerjaan atau laporan bulanan dengan rapi.',
+        logo: '',
         accent: '#10B981',
         openMode: '_blank'
       },
       {
         id: 'app-5',
-        name: 'Buat QR Code',
-        url: 'https://example.com/qr',
+        name: 'Desain Cepat',
+        url: 'https://www.canva.com',
         category: 'alat',
-        desc: 'Bikin QR Code cepat buat link toko, menu, atau nomor kontak.',
-        logo: '🔗',
+        desc: 'Bikin desain poster, katalog, atau materi promosi langsung dari sini.',
+        logo: '',
         accent: '#F97316',
         openMode: '_blank'
       },
       {
         id: 'app-6',
         name: 'Catatan Cepat',
-        url: 'https://example.com/catatan',
+        url: 'https://keep.google.com',
         category: 'harian',
         desc: 'Simpan ide, pengingat, atau catatan penting langsung dari HP.',
-        logo: '📝',
+        logo: '',
         accent: '#EC4899',
         openMode: '_blank'
       }
@@ -343,22 +347,53 @@
     indicator.style.transform = `translateX(${activeBtn.offsetLeft - 6}px)`;
   }
 
-  /* 6. Grid Aplikasi & Animasi Buka */
-  function buildAppLogoMarkup(app) {
-    const logo = (app.logo || '').trim();
-    if (logo && (logo.startsWith('data:image') || logo.startsWith('http://') || logo.startsWith('https://') || logo.startsWith('./') || logo.startsWith('assets/'))) {
-      return `<img src="${escapeAttr(logo)}" alt="${escapeAttr(app.name)}" loading="lazy" onerror="this.remove()" />`;
+  /* 6. Grid Aplikasi & Animasi Buka (Logo Otomatis dari Link) */
+  function getAutoFaviconInfo(rawUrl) {
+    if (!rawUrl || !rawUrl.trim()) return null;
+    try {
+      const normalized = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : `https://${rawUrl.trim()}`;
+      const u = new URL(normalized);
+      if (!u.hostname || !u.hostname.includes('.')) return null;
+      const host = u.hostname;
+      return {
+        primary: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`,
+        fallback: `https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico`
+      };
+    } catch (_) {
+      return null;
     }
-    if (logo) {
-      return `<span>${escapeHtml(logo)}</span>`;
-    }
-    const initials = (app.name || 'AP')
+  }
+
+  function getMonogram(name) {
+    return (name || 'AP')
       .split(/\s+/)
       .slice(0, 2)
       .map((w) => w[0] || '')
       .join('')
       .toUpperCase();
-    return `<span class="app-logo-monogram">${escapeHtml(initials)}</span>`;
+  }
+
+  function buildAppLogoMarkup(app) {
+    const logo = (app.logo || '').trim();
+    const mono = escapeHtml(getMonogram(app.name));
+
+    // 1. Jika user upload/isi link gambar custom
+    if (logo && (logo.startsWith('data:image') || logo.startsWith('http://') || logo.startsWith('https://') || logo.startsWith('./') || logo.startsWith('assets/'))) {
+      return `<img src="${escapeAttr(logo)}" alt="${escapeAttr(app.name)}" loading="lazy" onerror="this.outerHTML='<span class=app-logo-monogram>${mono}</span>'" />`;
+    }
+
+    // 2. Jika user isi emoji/teks manual
+    if (logo) {
+      return `<span>${escapeHtml(logo)}</span>`;
+    }
+
+    // 3. Otomatis membaca logo dari link aplikasi
+    const autoFav = getAutoFaviconInfo(app.url);
+    if (autoFav) {
+      return `<img class="auto-favicon" src="${escapeAttr(autoFav.primary)}" data-fb="${escapeAttr(autoFav.fallback)}" alt="${escapeAttr(app.name)}" loading="lazy" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fb;}else{this.outerHTML='<span class=app-logo-monogram>${mono}</span>';}" />`;
+    }
+
+    return `<span class="app-logo-monogram">${mono}</span>`;
   }
 
   function extractHost(url) {
@@ -534,13 +569,27 @@
 
   function updateAppLogoPreview(logoVal) {
     const preview = document.getElementById('app-logo-preview');
+    const statusBadge = document.getElementById('app-logo-status');
+    const urlVal = document.getElementById('app-url')?.value.trim() || '';
+    const nameVal = document.getElementById('app-name')?.value.trim() || 'App';
     if (!preview) return;
+
     if (logoVal && (logoVal.startsWith('data:image') || logoVal.startsWith('http') || logoVal.startsWith('./'))) {
       preview.innerHTML = `<img src="${escapeAttr(logoVal)}" alt="Preview Logo" />`;
+      if (statusBadge) statusBadge.textContent = '✨ Logo custom';
     } else if (logoVal) {
       preview.innerHTML = `<span>${escapeHtml(logoVal)}</span>`;
+      if (statusBadge) statusBadge.textContent = '✨ Ikon custom';
     } else {
-      preview.innerHTML = `<span>🚀</span>`;
+      const autoFav = getAutoFaviconInfo(urlVal);
+      if (autoFav) {
+        const mono = escapeHtml(getMonogram(nameVal));
+        preview.innerHTML = `<img style="width:72%;height:72%;object-fit:contain;border-radius:8px;" src="${escapeAttr(autoFav.primary)}" data-fb="${escapeAttr(autoFav.fallback)}" alt="Logo Link" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fb;}else{this.outerHTML='<span class=app-logo-monogram>${mono}</span>';}" />`;
+        if (statusBadge) statusBadge.textContent = '⚡ Otomatis dari link';
+      } else {
+        preview.innerHTML = `<span>🌐</span>`;
+        if (statusBadge) statusBadge.textContent = '⚡ Otomatis dari link';
+      }
     }
     preview.classList.remove('pop');
     void preview.offsetWidth;
@@ -842,8 +891,22 @@
       if (e.target.id === 'setup-modal') closeSetupModal();
     });
 
+    // Tombol Pasang di Perangkat (PWA)
+    ['btn-install-nav', 'btn-install-hero', 'btn-install-footer'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', handleInstallClick);
+    });
+
+    document.getElementById('btn-close-install')?.addEventListener('click', closeInstallModal);
+    document.getElementById('btn-install-ok')?.addEventListener('click', closeInstallModal);
+    document.getElementById('install-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'install-modal') closeInstallModal();
+    });
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeSetupModal();
+      if (e.key === 'Escape') {
+        closeSetupModal();
+        closeInstallModal();
+      }
     });
 
     document.querySelectorAll('.modal-tab').forEach((tab) => {
@@ -868,6 +931,16 @@
 
     document.querySelectorAll('#app-accent-swatches .swatch').forEach((sw) => {
       sw.addEventListener('click', () => setAccentSwatch(sw.dataset.color));
+    });
+
+    // Live auto-logo preview saat ketik/tempel Link Aplikasi
+    let urlLogoTimer = null;
+    document.getElementById('app-url')?.addEventListener('input', () => {
+      if (state.tempAppLogo) return;
+      clearTimeout(urlLogoTimer);
+      urlLogoTimer = setTimeout(() => {
+        updateAppLogoPreview('');
+      }, 280);
     });
 
     document.getElementById('app-logo-url')?.addEventListener('input', (e) => {
@@ -1035,9 +1108,91 @@
     });
   }
 
+  /* 12. PWA — Pasang di Perangkat */
+  function initPWA() {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtons();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      isStandaloneInstalled = true;
+      updateInstallButtons();
+      closeInstallModal();
+      showToast('🎉 Portal ANARA TECH berhasil dipasang di perangkat!', 3200);
+    });
+
+    updateInstallButtons();
+  }
+
+  function updateInstallButtons() {
+    const navBtn = document.getElementById('btn-install-nav');
+    const heroBtn = document.getElementById('btn-install-hero');
+    const footerBtn = document.getElementById('btn-install-footer');
+
+    if (isStandaloneInstalled) {
+      if (navBtn) {
+        navBtn.classList.add('installed');
+        navBtn.innerHTML = '<span>✓</span><span class="install-label">Terpasang</span>';
+      }
+      if (heroBtn) {
+        heroBtn.classList.add('installed');
+        heroBtn.innerHTML = '<span>✓ Sudah Terpasang di Perangkat</span>';
+      }
+      if (footerBtn) {
+        footerBtn.textContent = '✓ Sudah Terpasang';
+      }
+    }
+  }
+
+  async function handleInstallClick() {
+    if (isStandaloneInstalled) {
+      showToast('✅ Portal ini sudah terpasang di perangkat kamu!', 2400);
+      return;
+    }
+
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('📲 Lagi memasang portal ke perangkat...', 2600);
+      } else {
+        showToast('ℹ️ Pemasangan dibatalkan. Bisa coba lagi kapan saja.', 2200);
+      }
+      deferredInstallPrompt = null;
+      return;
+    }
+
+    // Jika browser (seperti iOS Safari) tidak punya auto-prompt, tampilkan panduan singkat
+    openInstallModal();
+  }
+
+  function openInstallModal() {
+    const modal = document.getElementById('install-modal');
+    if (!modal) return;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+  }
+
+  function closeInstallModal() {
+    const modal = document.getElementById('install-modal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+  }
+
   async function init() {
     initMobileZoomLock();
     initClockAndGreeting();
+    initPWA();
     await loadConfig();
     renderAll();
     bindEvents();
