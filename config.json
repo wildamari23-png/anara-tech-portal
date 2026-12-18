@@ -1,0 +1,75 @@
+{
+  "branding": {
+    "name": "ANARA TECH",
+    "tagline": "Portal Aplikasi Saya",
+    "logo": ""
+  },
+  "categories": [
+    { "id": "toko", "name": "Toko & Kasir", "icon": "🛒" },
+    { "id": "kerjaan", "name": "Kerjaan", "icon": "💼" },
+    { "id": "harian", "name": "Harian", "icon": "⚡" },
+    { "id": "alat", "name": "Alat Bantu", "icon": "🛠️" }
+  ],
+  "apps": [
+    {
+      "id": "app-1",
+      "name": "Kasir Harian",
+      "url": "https://example.com/kasir",
+      "category": "toko",
+      "desc": "Buat catat transaksi harian, hitung kembalian, dan rekap penjualan.",
+      "logo": "🧾",
+      "accent": "#19B5A5",
+      "openMode": "_blank"
+    },
+    {
+      "id": "app-2",
+      "name": "Cek Stok Barang",
+      "url": "https://example.com/stok",
+      "category": "toko",
+      "desc": "Pantau barang masuk dan keluar biar stok nggak sampai kosong.",
+      "logo": "📦",
+      "accent": "#0EA5E9",
+      "openMode": "_blank"
+    },
+    {
+      "id": "app-3",
+      "name": "Daftar Tugas",
+      "url": "https://example.com/tugas",
+      "category": "kerjaan",
+      "desc": "Catat kerjaan yang harus beres hari ini biar nggak ada yang kelewat.",
+      "logo": "📋",
+      "accent": "#6366F1",
+      "openMode": "_blank"
+    },
+    {
+      "id": "app-4",
+      "name": "Rekap Keuangan",
+      "url": "https://example.com/keuangan",
+      "category": "kerjaan",
+      "desc": "Lihat pemasukan, pengeluaran, dan untung bulanan secara rapi.",
+      "logo": "📊",
+      "accent": "#10B981",
+      "openMode": "_blank"
+    },
+    {
+      "id": "app-5",
+      "name": "Buat QR Code",
+      "url": "https://example.com/qr",
+      "category": "alat",
+      "desc": "Bikin QR Code cepat buat link toko, menu, atau nomor kontak.",
+      "logo": "🔗",
+      "accent": "#F97316",
+      "openMode": "_blank"
+    },
+    {
+      "id": "app-6",
+      "name": "Catatan Cepat",
+      "url": "https://example.com/catatan",
+      "category": "harian",
+      "desc": "Simpan ide, pengingat, atau catatan penting langsung dari HP.",
+      "logo": "📝",
+      "accent": "#EC4899",
+      "openMode": "_blank"
+    }
+  ]
+}
