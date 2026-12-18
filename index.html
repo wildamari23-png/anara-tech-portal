@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body class="is-loading">
   <!-- Animasi Pembuka (Splash Intro Cerah) -->
@@ -165,21 +165,29 @@
           </div>
         </div>
 
-        <!-- Kartu Logo Utama -->
-        <div class="hero-right reveal-item" style="--delay: 0.16s">
-          <div class="hero-showcase-card" id="hero-showcase-card">
-            <div class="showcase-blob"></div>
-            <div class="showcase-logo-wrap" id="hero-logo-container"></div>
-            <div class="showcase-meta">
-              <span class="showcase-label">LOGO UTAMA</span>
-              <strong id="showcase-brand-name">ANARA TECH</strong>
-              <button type="button" class="btn-upload-quick ripple-target" id="btn-quick-logo">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="17 8 12 3 7 8"></polyline>
-                  <line x1="12" y1="3" x2="12" y2="15"></line>
-                </svg>
-                Upload Logo Utama
+        <!-- Kartu Kanan: Quick Launcher Ikon Kecil Seperti HP -->
+        <div class="hero-right reveal-item" style="--delay: 0.14s">
+          <div class="hero-dock-card" id="hero-dock-card">
+            <div class="dock-card-blob"></div>
+            <div class="dock-header">
+              <div class="dock-brand-mini">
+                <div class="dock-logo-mini" id="hero-logo-container"></div>
+                <div>
+                  <strong id="showcase-brand-name">ANARA TECH</strong>
+                  <span class="dock-subtitle">Akses Cepat Aplikasi</span>
+                </div>
+              </div>
+              <span class="dock-count-badge" id="dock-apps-count">0 App</span>
+            </div>
+
+            <div class="dock-grid" id="hero-dock-grid" aria-label="Daftar cepat aplikasi">
+              <!-- Ikon kecil ala HP diisi otomatis oleh JS -->
+            </div>
+
+            <div class="dock-footer">
+              <span class="dock-tip">Klik ikon buat langsung buka</span>
+              <button type="button" class="dock-manage-btn ripple-target" id="btn-dock-manage">
+                + Kelola
               </button>
             </div>
           </div>
@@ -295,7 +303,7 @@
           <span>🗂️</span> Kategori
         </button>
         <button type="button" role="tab" aria-selected="false" class="modal-tab ripple-target" data-tab="branding">
-          <span>✨</span> Logo &amp; GitHub
+          <span>☁️</span> Portal &amp; GitHub
         </button>
       </div>
 
@@ -412,22 +420,15 @@
           <div class="managed-list" id="managed-cats-list"></div>
         </div>
 
-        <!-- TAB 3: LOGO UTAMA & GITHUB -->
+        <!-- TAB 3: PORTAL & GITHUB -->
         <div class="tab-pane" id="tab-branding">
           <div class="setup-form">
-            <h3>Logo Utama Portal (ANARA TECH)</h3>
+            <h3>Identitas Portal</h3>
             <div class="logo-setup-box logo-setup-main">
               <div class="logo-preview-square logo-preview-large" id="main-logo-preview"></div>
               <div class="logo-setup-controls">
-                <label>Upload Logo Utama Kamu</label>
-                <div class="logo-input-row">
-                  <label class="btn-file-upload ripple-target">
-                    <input type="file" id="main-logo-file" accept="image/*" hidden />
-                    📁 Pilih Gambar Logo
-                  </label>
-                  <button type="button" class="btn-clear-logo" id="btn-reset-main-logo" title="Pakai logo bawaan">Reset</button>
-                </div>
-                <small>Begitu dipilih, logo langsung muncul di Splash, Header, Hero, dan Footer.</small>
+                <label>Logo Utama ANARA TECH</label>
+                <small style="margin-top:0">Logo resmi ANARA TECH sudah terpasang otomatis di seluruh halaman dan ikon perangkat.</small>
               </div>
             </div>
 
@@ -443,7 +444,7 @@
             </div>
 
             <button type="button" class="btn-primary btn-full ripple-target" id="btn-save-branding">
-              Simpan Nama &amp; Logo
+              Simpan Perubahan
             </button>
           </div>
 
@@ -528,6 +529,6 @@
   <!-- Toast Notifikasi -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
