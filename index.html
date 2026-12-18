@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F4FAF9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="ANARA TECH — Portal Aplikasi Saya" />
+  <title>ANARA TECH — Portal Aplikasi</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="is-loading">
+  <!-- Animasi Pembuka (Splash Intro Cerah) -->
+  <div id="splash-screen" class="splash-screen" aria-hidden="true">
+    <div class="splash-bg-orbs">
+      <span class="orb orb-1"></span>
+      <span class="orb orb-2"></span>
+      <span class="orb orb-3"></span>
+    </div>
+    <div class="splash-content">
+      <div class="splash-logo-ring">
+        <div class="ring-spin"></div>
+        <div class="ring-pulse"></div>
+        <div class="splash-logo-inner" id="splash-logo-container"></div>
+      </div>
+      <h1 class="splash-brand" id="splash-brand-name">ANARA TECH</h1>
+      <p class="splash-sub" id="splash-tagline">Portal Aplikasi Saya</p>
+      <div class="splash-progress-track">
+        <div class="splash-progress-bar" id="splash-progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Animasi Saat Membuka Aplikasi -->
+  <div id="launch-overlay" class="launch-overlay" aria-hidden="true">
+    <div class="launch-card">
+      <div class="launch-icon" id="launch-app-icon"></div>
+      <h3 class="launch-title" id="launch-app-name">Lagi buka aplikasi...</h3>
+      <p class="launch-url" id="launch-app-url"></p>
+      <div class="launch-dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Latar Cerah Beranimasi -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="ambient-glow glow-top"></div>
+    <div class="ambient-glow glow-mid"></div>
+    <div class="ambient-glow glow-warm"></div>
+  </div>
+
+  <!-- Navbar Atas -->
+  <header class="navbar" id="navbar">
+    <div class="nav-inner container">
+      <a href="#top" class="brand-lockup ripple-target" id="brand-home-btn" aria-label="Beranda ANARA TECH">
+        <div class="brand-logo-box" id="nav-logo-container"></div>
+        <div class="brand-text">
+          <span class="brand-name" id="nav-brand-name">ANARA TECH</span>
+          <span class="brand-badge">PORTAL APP</span>
+        </div>
+      </a>
+
+      <div class="nav-actions">
+        <div class="live-clock" id="live-clock" title="Jam sekarang">
+          <span class="status-dot"></span>
+          <span id="clock-time">--:--</span>
+        </div>
+
+        <button type="button" class="btn-icon-glass ripple-target" id="btn-view-toggle" title="Ganti tampilan grid" aria-label="Ganti tampilan grid">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
+
+        <button type="button" class="btn-setup ripple-target" id="btn-open-setup">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Atur Portal</span>
+          <span class="unsynced-dot" id="unsynced-dot" title="Ada perubahan baru yang belum disimpan ke GitHub"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Cerah & Segar -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-left reveal-item" style="--delay: 0.08s">
+          <div class="hero-pill">
+            <span class="pulse-ring"></span>
+            <span id="hero-greeting">Halo, Selamat Datang!</span>
+          </div>
+          <h1 class="hero-title">
+            <span id="hero-brand-title">ANARA TECH</span>
+            <span class="hero-title-accent">Semua Aplikasi di Satu Tempat</span>
+          </h1>
+          <p class="hero-desc" id="hero-tagline">
+            Tinggal klik aja buat buka aplikasi yang udah dibuat. Mau tambah link baru, atur kategori, atau ganti logo? Langsung klik tombol Atur Portal.
+          </p>
+
+          <!-- Pencarian Cepat -->
+          <div class="search-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              class="search-input"
+              placeholder="Cari nama aplikasi..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="search-clear" id="search-clear" aria-label="Hapus pencarian">&times;</button>
+          </div>
+
+          <div class="hero-stats">
+            <div class="stat-chip">
+              <strong id="stat-total-apps">0</strong>
+              <span>Aplikasi</span>
+            </div>
+            <div class="stat-chip">
+              <strong id="stat-total-cats">0</strong>
+              <span>Kategori</span>
+            </div>
+            <div class="stat-chip stat-online">
+              <strong>AKTIF</strong>
+              <span>Siap Buka</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kartu Logo Utama -->
+        <div class="hero-right reveal-item" style="--delay: 0.16s">
+          <div class="hero-showcase-card" id="hero-showcase-card">
+            <div class="showcase-blob"></div>
+            <div class="showcase-logo-wrap" id="hero-logo-container"></div>
+            <div class="showcase-meta">
+              <span class="showcase-label">LOGO UTAMA</span>
+              <strong id="showcase-brand-name">ANARA TECH</strong>
+              <button type="button" class="btn-upload-quick ripple-target" id="btn-quick-logo">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Upload Logo Utama
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wave Divider (Cerah -> Teal Segar) -->
+      <div class="wave-divider wave-hero-bottom" aria-hidden="true">
+        <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+          <path class="wave-back" d="M0,48 C240,120 480,0 720,56 C960,112 1200,24 1440,72 L1440,120 L0,120 Z"></path>
+          <path class="wave-front" d="M0,74 C320,16 640,118 960,54 C1180,10 1330,68 1440,42 L1440,120 L0,120 Z"></path>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Bagian Kategori (Teal Cerah) -->
+    <section class="category-band reveal-item" style="--delay: 0.22s">
+      <div class="container">
+        <div class="category-header">
+          <div class="category-title-group">
+            <span class="eyebrow-light">KATEGORI</span>
+            <h2 class="section-title-light">Pilih Kategori Aplikasi</h2>
+          </div>
+          <button type="button" class="btn-add-app-light ripple-target" id="btn-quick-add-app">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Tambah Aplikasi
+          </button>
+        </div>
+
+        <div class="category-tabs-scroll" id="category-tabs-scroll">
+          <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Kategori Aplikasi">
+            <div class="category-indicator" id="category-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wave Divider (Teal -> Putih Cerah) -->
+      <div class="wave-divider wave-cat-bottom" aria-hidden="true">
+        <svg viewBox="0 0 1440 96" preserveAspectRatio="none">
+          <path class="wave-light-fill" d="M0,32 C300,96 620,0 960,48 C1180,80 1340,24 1440,44 L1440,96 L0,96 Z"></path>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Daftar Aplikasi -->
+    <section class="apps-section">
+      <div class="container">
+        <div class="apps-toolbar">
+          <div class="apps-heading">
+            <h2 id="active-category-title">Semua Aplikasi</h2>
+            <span class="apps-count-pill" id="visible-apps-count">0 aplikasi</span>
+          </div>
+          <div class="apps-hint">Klik kartu buat langsung buka aplikasinya</div>
+        </div>
+
+        <div class="apps-grid" id="apps-grid" aria-live="polite"></div>
+
+        <!-- Kalau Kosong -->
+        <div class="empty-state hidden" id="empty-state">
+          <div class="empty-icon">🔍</div>
+          <h3>Belum ada aplikasi yang cocok</h3>
+          <p>Coba cari dengan kata lain atau tambah aplikasi baru lewat tombol Atur Portal.</p>
+          <button type="button" class="btn-primary ripple-target" id="btn-empty-add">+ Tambah Aplikasi Baru</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="wave-divider wave-footer-top" aria-hidden="true">
+      <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+        <path class="wave-teal-fill" d="M0,52 C360,0 720,96 1080,36 C1260,6 1380,44 1440,32 L1440,90 L0,90 Z"></path>
+      </svg>
+    </div>
+    <div class="footer-body">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <div class="footer-logo" id="footer-logo-container"></div>
+          <div>
+            <strong id="footer-brand-name">ANARA TECH</strong>
+            <p>Portal Aplikasi • Online di GitHub Pages</p>
+          </div>
+        </div>
+        <div class="footer-actions">
+          <button type="button" class="footer-btn ripple-target" id="btn-footer-setup">Atur Portal</button>
+          <button type="button" class="footer-btn footer-btn-outline ripple-target" id="btn-footer-export">Download config.json</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL ATUR PORTAL -->
+  <div class="modal-backdrop" id="setup-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="setup-modal-title">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">PENGATURAN</span>
+          <h2 id="setup-modal-title">Atur Portal &amp; Aplikasi</h2>
+        </div>
+        <button type="button" class="modal-close ripple-target" id="btn-close-setup" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true" class="modal-tab active ripple-target" data-tab="apps">
+          <span>📱</span> Aplikasi
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="modal-tab ripple-target" data-tab="categories">
+          <span>🗂️</span> Kategori
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="modal-tab ripple-target" data-tab="branding">
+          <span>✨</span> Logo &amp; GitHub
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- TAB 1: APLIKASI -->
+        <div class="tab-pane active" id="tab-apps">
+          <form id="app-form" class="setup-form">
+            <input type="hidden" id="app-edit-id" value="" />
+            <div class="form-section-head">
+              <h3 id="app-form-title">Tambah Aplikasi Baru</h3>
+              <button type="button" class="btn-text-small hidden" id="btn-cancel-edit">Batal Edit</button>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="app-name">Nama Aplikasi *</label>
+                <input type="text" id="app-name" placeholder="Contoh: Kasir Toko" required />
+              </div>
+              <div class="field">
+                <label for="app-category">Kategori *</label>
+                <select id="app-category" required></select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="app-url">Link Aplikasi *</label>
+              <input type="url" id="app-url" placeholder="https://link-aplikasi-kamu.com" required />
+            </div>
+
+            <div class="field">
+              <label for="app-desc">Keterangan Singkat</label>
+              <input type="text" id="app-desc" placeholder="Contoh: Buat catat transaksi & stok harian" maxlength="90" />
+            </div>
+
+            <!-- Logo Aplikasi Langsung Tampil -->
+            <div class="logo-setup-box">
+              <div class="logo-preview-square" id="app-logo-preview">
+                <span>🚀</span>
+              </div>
+              <div class="logo-setup-controls">
+                <label>Logo Aplikasi (Langsung Tampil)</label>
+                <div class="logo-input-row">
+                  <label class="btn-file-upload ripple-target">
+                    <input type="file" id="app-logo-file" accept="image/*" hidden />
+                    📁 Upload Logo
+                  </label>
+                  <input type="text" id="app-logo-url" placeholder="atau tempel link gambar / emoji 🚀" />
+                  <button type="button" class="btn-clear-logo" id="btn-clear-app-logo" title="Reset logo">↺</button>
+                </div>
+                <small>Bisa pakai file PNG/JPG/WebP, link gambar, atau emoji.</small>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="app-accent">Warna Kartu</label>
+                <div class="color-swatches" id="app-accent-swatches">
+                  <button type="button" class="swatch active" data-color="#19B5A5" style="--swatch:#19B5A5" aria-label="Toska"></button>
+                  <button type="button" class="swatch" data-color="#0EA5E9" style="--swatch:#0EA5E9" aria-label="Biru"></button>
+                  <button type="button" class="swatch" data-color="#6366F1" style="--swatch:#6366F1" aria-label="Ungu"></button>
+                  <button type="button" class="swatch" data-color="#EC4899" style="--swatch:#EC4899" aria-label="Pink"></button>
+                  <button type="button" class="swatch" data-color="#F97316" style="--swatch:#F97316" aria-label="Oranye"></button>
+                  <button type="button" class="swatch" data-color="#10B981" style="--swatch:#10B981" aria-label="Hijau"></button>
+                </div>
+                <input type="hidden" id="app-accent" value="#19B5A5" />
+              </div>
+
+              <div class="field">
+                <label for="app-open-mode">Cara Buka Link</label>
+                <select id="app-open-mode">
+                  <option value="_blank">Buka di Tab Baru</option>
+                  <option value="_self">Buka di Halaman Ini</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary btn-full ripple-target" id="btn-save-app">
+              Simpan Aplikasi
+            </button>
+          </form>
+
+          <div class="divider-line"></div>
+
+          <div class="managed-list-head">
+            <h3>Daftar Aplikasi</h3>
+            <span id="managed-apps-count">0 item</span>
+          </div>
+          <div class="managed-list" id="managed-apps-list"></div>
+        </div>
+
+        <!-- TAB 2: KATEGORI -->
+        <div class="tab-pane" id="tab-categories">
+          <form id="cat-form" class="setup-form">
+            <h3>Tambah Kategori Baru</h3>
+            <div class="form-grid-cat">
+              <div class="field">
+                <label for="cat-icon">Ikon</label>
+                <input type="text" id="cat-icon" value="⚡" maxlength="4" required />
+              </div>
+              <div class="field">
+                <label for="cat-name">Nama Kategori *</label>
+                <input type="text" id="cat-name" placeholder="Contoh: Keuangan, Toko, Pribadi" required />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary btn-full ripple-target">+ Tambah Kategori</button>
+          </form>
+
+          <div class="divider-line"></div>
+
+          <div class="managed-list-head">
+            <h3>Daftar Kategori</h3>
+            <span id="managed-cats-count">0 kategori</span>
+          </div>
+          <div class="managed-list" id="managed-cats-list"></div>
+        </div>
+
+        <!-- TAB 3: LOGO UTAMA & GITHUB -->
+        <div class="tab-pane" id="tab-branding">
+          <div class="setup-form">
+            <h3>Logo Utama Portal (ANARA TECH)</h3>
+            <div class="logo-setup-box logo-setup-main">
+              <div class="logo-preview-square logo-preview-large" id="main-logo-preview"></div>
+              <div class="logo-setup-controls">
+                <label>Upload Logo Utama Kamu</label>
+                <div class="logo-input-row">
+                  <label class="btn-file-upload ripple-target">
+                    <input type="file" id="main-logo-file" accept="image/*" hidden />
+                    📁 Pilih Gambar Logo
+                  </label>
+                  <button type="button" class="btn-clear-logo" id="btn-reset-main-logo" title="Pakai logo bawaan">Reset</button>
+                </div>
+                <small>Begitu dipilih, logo langsung muncul di Splash, Header, Hero, dan Footer.</small>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="portal-name-input">Nama Portal</label>
+                <input type="text" id="portal-name-input" value="ANARA TECH" />
+              </div>
+              <div class="field">
+                <label for="portal-tagline-input">Keterangan Singkat</label>
+                <input type="text" id="portal-tagline-input" value="Portal Aplikasi Saya" />
+              </div>
+            </div>
+
+            <button type="button" class="btn-primary btn-full ripple-target" id="btn-save-branding">
+              Simpan Nama &amp; Logo
+            </button>
+          </div>
+
+          <div class="divider-line"></div>
+
+          <div class="github-sync-card">
+            <div class="github-sync-head">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+              </svg>
+              <div>
+                <h3>Simpan Permanen ke GitHub</h3>
+                <p>Perubahan di sini otomatis tersimpan di HP/laptop kamu. Biar semua orang yang buka link GitHub juga lihat perubahan terbaru, download <code>config.json</code> lalu replace di repository GitHub.</p>
+              </div>
+            </div>
+
+            <div class="github-btn-grid">
+              <button type="button" class="btn-teal ripple-target" id="btn-export-config">
+                ⬇ Download config.json
+              </button>
+              <button type="button" class="btn-outline ripple-target" id="btn-copy-config">
+                📋 Salin JSON
+              </button>
+              <label class="btn-outline ripple-target">
+                <input type="file" id="import-config-file" accept=".json,application/json" hidden />
+                ⬆ Import config.json
+              </label>
+              <button type="button" class="btn-danger-outline ripple-target" id="btn-reset-all">
+                ↺ Reset Awal
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
