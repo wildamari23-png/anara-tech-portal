@@ -6,8 +6,13 @@
   <meta name="theme-color" content="#F4FAF9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ANARA TECH" />
   <meta name="description" content="ANARA TECH — Portal Aplikasi Saya" />
   <title>ANARA TECH — Portal Aplikasi</title>
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -72,6 +77,15 @@
           <span class="status-dot"></span>
           <span id="clock-time">--:--</span>
         </div>
+
+        <button type="button" class="btn-install-nav ripple-target" id="btn-install-nav" title="Pasang portal di perangkat">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="install-label">Pasang</span>
+        </button>
 
         <button type="button" class="btn-icon-glass ripple-target" id="btn-view-toggle" title="Ganti tampilan grid" aria-label="Ganti tampilan grid">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -141,6 +155,13 @@
               <strong>AKTIF</strong>
               <span>Siap Buka</span>
             </div>
+            <button type="button" class="btn-install-hero ripple-target" id="btn-install-hero">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+              </svg>
+              <span>Pasang di Perangkat</span>
+            </button>
           </div>
         </div>
 
@@ -247,6 +268,7 @@
           </div>
         </div>
         <div class="footer-actions">
+          <button type="button" class="footer-btn ripple-target" id="btn-install-footer">📲 Pasang di Perangkat</button>
           <button type="button" class="footer-btn ripple-target" id="btn-footer-setup">Atur Portal</button>
           <button type="button" class="footer-btn footer-btn-outline ripple-target" id="btn-footer-export">Download config.json</button>
         </div>
@@ -314,16 +336,16 @@
                 <span>🚀</span>
               </div>
               <div class="logo-setup-controls">
-                <label>Logo Aplikasi (Langsung Tampil)</label>
+                <label>Logo Aplikasi <span class="auto-badge" id="app-logo-status">⚡ Otomatis dari link</span></label>
                 <div class="logo-input-row">
                   <label class="btn-file-upload ripple-target">
                     <input type="file" id="app-logo-file" accept="image/*" hidden />
-                    📁 Upload Logo
+                    📁 Upload Custom
                   </label>
-                  <input type="text" id="app-logo-url" placeholder="atau tempel link gambar / emoji 🚀" />
-                  <button type="button" class="btn-clear-logo" id="btn-clear-app-logo" title="Reset logo">↺</button>
+                  <input type="text" id="app-logo-url" placeholder="kosongkan untuk otomatis dari link" />
+                  <button type="button" class="btn-clear-logo" id="btn-clear-app-logo" title="Kembali ke otomatis dari link">↺</button>
                 </div>
-                <small>Bisa pakai file PNG/JPG/WebP, link gambar, atau emoji.</small>
+                <small>Otomatis membaca logo dari link aplikasi. Kalau mau ganti sendiri, tinggal upload gambar atau isi emoji.</small>
               </div>
             </div>
 
@@ -454,6 +476,50 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Pasang di Perangkat (Fallback iOS / Browser Lain) -->
+  <div class="modal-backdrop" id="install-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+    <div class="modal-panel modal-panel-sm">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">PASANG PORTAL</span>
+          <h2 id="install-modal-title">Pasang di Layar Utama</h2>
+        </div>
+        <button type="button" class="modal-close ripple-target" id="btn-close-install" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="install-guide">
+          <p class="install-intro" id="install-guide-intro">
+            Pasang portal <strong>ANARA TECH</strong> ke layar utama HP atau laptop biar bisa dibuka cepat seperti aplikasi biasa, tanpa ribet buka browser.
+          </p>
+          <div class="install-steps">
+            <div class="install-step">
+              <span class="step-num">1</span>
+              <div>
+                <strong>Untuk HP Android (Chrome)</strong>
+                <p>Ketuk ikon titik tiga <strong>⋮</strong> di kanan atas browser, lalu pilih <strong>Pasang aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.</p>
+              </div>
+            </div>
+            <div class="install-step">
+              <span class="step-num">2</span>
+              <div>
+                <strong>Untuk iPhone / iPad (Safari)</strong>
+                <p>Ketuk ikon <strong>Bagikan (↑)</strong> di bawah layar, geser ke bawah, lalu pilih <strong>Tambah ke Layar Utama</strong>.</p>
+              </div>
+            </div>
+            <div class="install-step">
+              <span class="step-num">3</span>
+              <div>
+                <strong>Untuk Laptop / PC (Chrome / Edge)</strong>
+                <p>Klik ikon <strong>Pasang (⊕ / ⬇)</strong> di sebelah kanan kolom alamat browser, lalu klik <strong>Pasang</strong>.</p>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn-primary btn-full ripple-target" id="btn-install-ok">Sip, Mengerti!</button>
         </div>
       </div>
     </div>
