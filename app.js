@@ -38,76 +38,75 @@
   }
 
   const FALLBACK_CONFIG = {
+    configVersion: 2,
     branding: {
       name: 'ANARA TECH',
       tagline: 'Portal Aplikasi Saya',
       logo: ''
     },
     categories: [
-      { id: 'toko', name: 'Toko & Kasir', icon: '🛒' },
-      { id: 'kerjaan', name: 'Kerjaan', icon: '💼' },
-      { id: 'harian', name: 'Harian', icon: '⚡' },
-      { id: 'alat', name: 'Alat Bantu', icon: '🛠️' }
+      { id: 'apps-klien', name: 'Apps Klien', icon: '⚡' },
+      { id: 'aplikasi-kerja', name: 'Aplikasi Kerja', icon: '💼' }
     ],
     apps: [
       {
-        id: 'app-1',
-        name: 'Kasir Harian',
-        url: 'https://sheets.google.com',
-        category: 'toko',
-        desc: 'Buat catat transaksi harian, hitung kembalian, dan rekap penjualan.',
-        logo: '',
+        id: 'app-lebang',
+        name: 'Presensi Lebang',
+        url: 'https://presensi-lebang.anara-id.workers.dev/',
+        category: 'apps-klien',
+        desc: 'Presensi Puskesmas Lebang.',
+        logo: 'https://presensi-lebang.anara-id.workers.dev/icon.svg',
         accent: '#19B5A5',
         openMode: '_blank'
       },
       {
-        id: 'app-2',
-        name: 'Cek Stok Barang',
-        url: 'https://drive.google.com',
-        category: 'toko',
-        desc: 'Pantau barang masuk dan keluar biar stok nggak sampai kosong.',
-        logo: '',
+        id: 'app-labkesda',
+        name: 'Labkesda Sintang',
+        url: 'https://presensi-labkesda-sintang.anara-id.workers.dev/',
+        category: 'apps-klien',
+        desc: 'Presensi Labkesda Kabupaten Sintang.',
+        logo: 'https://presensi-labkesda-sintang.anara-id.workers.dev/icon.svg',
         accent: '#0EA5E9',
         openMode: '_blank'
       },
       {
-        id: 'app-3',
-        name: 'Daftar Tugas',
-        url: 'https://trello.com',
-        category: 'kerjaan',
-        desc: 'Catat kerjaan yang harus beres hari ini biar nggak ada yang kelewat.',
-        logo: '',
+        id: 'app-darajuanti',
+        name: 'Presensi Dara Juanti',
+        url: 'https://bersamakita2020-max.github.io/presensi-darajuanti/#/login',
+        category: 'apps-klien',
+        desc: 'Presensi Puskesmas Dara Juanti.',
+        logo: 'https://bersamakita2020-max.github.io/presensi-darajuanti/icons/apple-touch-icon.png',
         accent: '#6366F1',
         openMode: '_blank'
       },
       {
-        id: 'app-4',
-        name: 'Rekap Dokumen',
-        url: 'https://docs.google.com',
-        category: 'kerjaan',
-        desc: 'Buka dan edit dokumen kerjaan atau laporan bulanan dengan rapi.',
-        logo: '',
+        id: 'app-jangkara',
+        name: 'Jangkara',
+        url: 'https://jangkara-puskesmas-tanjung-puri.anara-id.workers.dev/',
+        category: 'aplikasi-kerja',
+        desc: 'JANGKARA — UPTD Puskesmas Tanjung Puri, Kab. Sintang.',
+        logo: 'https://jangkara-puskesmas-tanjung-puri.anara-id.workers.dev/icons/jangkara-icon.svg',
         accent: '#10B981',
         openMode: '_blank'
       },
       {
-        id: 'app-5',
-        name: 'Desain Cepat',
-        url: 'https://www.canva.com',
-        category: 'alat',
-        desc: 'Bikin desain poster, katalog, atau materi promosi langsung dari sini.',
-        logo: '',
+        id: 'app-sipblud',
+        name: 'SIP-BLUD',
+        url: 'https://sip-blud-tanjung-puri.anara-id.workers.dev/',
+        category: 'aplikasi-kerja',
+        desc: 'SIP-BLUD · UPTD Puskesmas Tanjung Puri.',
+        logo: 'https://sip-blud-tanjung-puri.anara-id.workers.dev/assets/logo-puskesmas.png',
         accent: '#F97316',
         openMode: '_blank'
       },
       {
-        id: 'app-6',
-        name: 'Catatan Cepat',
-        url: 'https://keep.google.com',
-        category: 'harian',
-        desc: 'Simpan ide, pengingat, atau catatan penting langsung dari HP.',
-        logo: '',
-        accent: '#EC4899',
+        id: 'app-presensitjp',
+        name: 'Presensi TJP',
+        url: 'https://presensi-tjp.anara-id.workers.dev/',
+        category: 'aplikasi-kerja',
+        desc: 'Presensi Digital UPTD Puskesmas Tanjung Puri.',
+        logo: 'https://presensi-tjp.anara-id.workers.dev/icon-192.png',
+        accent: '#19B5A5',
         openMode: '_blank'
       }
     ]
@@ -171,12 +170,16 @@
       }
     } catch (_) {}
 
+    const remoteVer = Number(remoteConfig?.configVersion || 0);
+
     // 1. Cek penyimpanan permanen terlebih dahulu
     const primaryRaw = localStorage.getItem(STORAGE_KEY);
     if (primaryRaw) {
       try {
         const parsed = JSON.parse(primaryRaw);
-        if (parsed && Array.isArray(parsed.apps) && Array.isArray(parsed.categories)) {
+        const localVer = Number(parsed?.configVersion || 0);
+        // Jika GitHub punya configVersion lebih baru, sinkronkan ke config permanen GitHub
+        if (parsed && Array.isArray(parsed.apps) && Array.isArray(parsed.categories) && localVer >= remoteVer) {
           state.config = parsed;
           updateUnsyncedIndicator();
           return;
@@ -184,22 +187,13 @@
       } catch (_) {}
     }
 
-    // 2. Pulihkan otomatis data lama (v2 / v1 / v3) agar link yang sudah dimasukkan tidak pernah hilang!
-    for (const oldKey of LEGACY_STORAGE_KEYS) {
-      const oldRaw = localStorage.getItem(oldKey);
-      if (!oldRaw) continue;
-      try {
-        const parsed = JSON.parse(oldRaw);
-        if (parsed && Array.isArray(parsed.apps) && Array.isArray(parsed.categories)) {
-          state.config = parsed;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-          updateUnsyncedIndicator();
-          return;
-        }
-      } catch (_) {}
-    }
-
-    state.config = remoteConfig || structuredClone(FALLBACK_CONFIG);
+    // 2. Gunakan config.json resmi dari GitHub (permanen di semua perangkat)
+    const baseConfig = remoteConfig || structuredClone(FALLBACK_CONFIG);
+    state.config = baseConfig;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(baseConfig));
+      localStorage.removeItem(UNSYNCED_KEY);
+    } catch (_) {}
     updateUnsyncedIndicator();
   }
 
@@ -552,19 +546,27 @@
       const list = [];
       if (baseDir !== origin) {
         list.push(
+          { url: `${baseDir}/icon.svg`, isGoogle: false },
+          { url: `${baseDir}/icons/apple-touch-icon.png`, isGoogle: false },
+          { url: `${baseDir}/icons/favicon.png`, isGoogle: false },
           { url: `${baseDir}/apple-touch-icon.png`, isGoogle: false },
           { url: `${baseDir}/icon-192.png`, isGoogle: false },
           { url: `${baseDir}/logo.png`, isGoogle: false },
           { url: `${baseDir}/favicon.png`, isGoogle: false },
+          { url: `${baseDir}/favicon.svg`, isGoogle: false },
           { url: `${baseDir}/favicon.ico`, isGoogle: false }
         );
       }
 
       list.push(
+        { url: `${origin}/icon.svg`, isGoogle: false },
+        { url: `${origin}/icons/apple-touch-icon.png`, isGoogle: false },
+        { url: `${origin}/icons/favicon.png`, isGoogle: false },
         { url: `${origin}/apple-touch-icon.png`, isGoogle: false },
         { url: `${origin}/icon-192.png`, isGoogle: false },
         { url: `${origin}/logo.png`, isGoogle: false },
         { url: `${origin}/favicon.png`, isGoogle: false },
+        { url: `${origin}/favicon.svg`, isGoogle: false },
         { url: `${origin}/favicon.ico`, isGoogle: false },
         { url: `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(normalized)}&sz=128`, isGoogle: true },
         { url: `https://icons.duckduckgo.com/ip3/${encodeURIComponent(u.hostname)}.ico`, isGoogle: false }
