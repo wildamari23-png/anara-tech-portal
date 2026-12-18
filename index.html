@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body class="is-loading">
   <!-- Animasi Pembuka (Splash Intro Cerah) -->
@@ -77,6 +77,13 @@
           <span class="status-dot"></span>
           <span id="clock-time">--:--</span>
         </div>
+
+        <button type="button" class="btn-jarvis ripple-target" id="btn-jarvis-voice" title="Putar Suara JARVIS" aria-label="Putar Suara JARVIS">
+          <span class="jarvis-bars" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span class="jarvis-label">JARVIS</span>
+        </button>
 
         <button type="button" class="btn-install-nav ripple-target" id="btn-install-nav" title="Pasang portal di perangkat">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -467,9 +474,21 @@
     </div>
   </div>
 
+  <!-- JARVIS Voice HUD Banner (muncul jika browser butuh 1 ketukan untuk audio) -->
+  <button type="button" id="jarvis-banner" class="jarvis-banner hidden ripple-target" aria-label="Aktifkan suara sambutan JARVIS">
+    <span class="jarvis-orb"></span>
+    <span class="jarvis-banner-text">
+      <strong>JARVIS SIAP</strong>
+      <small>Ketuk di sini buat dengar sambutan Sir Wilda</small>
+    </span>
+    <span class="jarvis-bars active" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </span>
+  </button>
+
   <!-- Toast Notifikasi -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
