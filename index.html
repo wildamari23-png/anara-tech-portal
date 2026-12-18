@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body class="is-loading">
   <!-- Animasi Pembuka (Splash Intro Cerah) -->
@@ -85,15 +85,6 @@
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
           <span class="install-label">Pasang</span>
-        </button>
-
-        <button type="button" class="btn-icon-glass ripple-target" id="btn-view-toggle" title="Ganti tampilan grid" aria-label="Ganti tampilan grid">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-          </svg>
         </button>
 
         <button type="button" class="btn-setup ripple-target" id="btn-open-setup">
@@ -174,14 +165,27 @@
                 <div class="dock-logo-mini" id="hero-logo-container"></div>
                 <div>
                   <strong id="showcase-brand-name">ANARA TECH</strong>
-                  <span class="dock-subtitle">Akses Cepat Aplikasi</span>
+                  <span class="dock-subtitle">Daftar Aplikasi</span>
                 </div>
               </div>
               <span class="dock-count-badge" id="dock-apps-count">0 App</span>
             </div>
 
+            <!-- Tab Kategori Beranimasi Langsung di Kartu -->
+            <div class="dock-cats-scroll" id="category-tabs-scroll">
+              <div class="dock-cats" id="category-tabs" role="tablist" aria-label="Kategori Aplikasi">
+                <div class="dock-cat-indicator" id="category-indicator"></div>
+              </div>
+            </div>
+
             <div class="dock-grid" id="hero-dock-grid" aria-label="Daftar cepat aplikasi">
               <!-- Ikon kecil ala HP diisi otomatis oleh JS -->
+            </div>
+
+            <div class="dock-empty hidden" id="empty-state">
+              <span>🔍</span>
+              <p>Belum ada aplikasi di kategori ini</p>
+              <button type="button" class="dock-manage-btn ripple-target" id="btn-empty-add">+ Tambah Aplikasi</button>
             </div>
 
             <div class="dock-footer">
@@ -191,69 +195,6 @@
               </button>
             </div>
           </div>
-        </div>
-      </div>
-
-      <!-- Wave Divider (Cerah -> Teal Segar) -->
-      <div class="wave-divider wave-hero-bottom" aria-hidden="true">
-        <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
-          <path class="wave-back" d="M0,48 C240,120 480,0 720,56 C960,112 1200,24 1440,72 L1440,120 L0,120 Z"></path>
-          <path class="wave-front" d="M0,74 C320,16 640,118 960,54 C1180,10 1330,68 1440,42 L1440,120 L0,120 Z"></path>
-        </svg>
-      </div>
-    </section>
-
-    <!-- Bagian Kategori (Teal Cerah) -->
-    <section class="category-band reveal-item" style="--delay: 0.22s">
-      <div class="container">
-        <div class="category-header">
-          <div class="category-title-group">
-            <span class="eyebrow-light">KATEGORI</span>
-            <h2 class="section-title-light">Pilih Kategori Aplikasi</h2>
-          </div>
-          <button type="button" class="btn-add-app-light ripple-target" id="btn-quick-add-app">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            Tambah Aplikasi
-          </button>
-        </div>
-
-        <div class="category-tabs-scroll" id="category-tabs-scroll">
-          <div class="category-tabs" id="category-tabs" role="tablist" aria-label="Kategori Aplikasi">
-            <div class="category-indicator" id="category-indicator"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Wave Divider (Teal -> Putih Cerah) -->
-      <div class="wave-divider wave-cat-bottom" aria-hidden="true">
-        <svg viewBox="0 0 1440 96" preserveAspectRatio="none">
-          <path class="wave-light-fill" d="M0,32 C300,96 620,0 960,48 C1180,80 1340,24 1440,44 L1440,96 L0,96 Z"></path>
-        </svg>
-      </div>
-    </section>
-
-    <!-- Daftar Aplikasi -->
-    <section class="apps-section">
-      <div class="container">
-        <div class="apps-toolbar">
-          <div class="apps-heading">
-            <h2 id="active-category-title">Semua Aplikasi</h2>
-            <span class="apps-count-pill" id="visible-apps-count">0 aplikasi</span>
-          </div>
-          <div class="apps-hint">Klik kartu buat langsung buka aplikasinya</div>
-        </div>
-
-        <div class="apps-grid" id="apps-grid" aria-live="polite"></div>
-
-        <!-- Kalau Kosong -->
-        <div class="empty-state hidden" id="empty-state">
-          <div class="empty-icon">🔍</div>
-          <h3>Belum ada aplikasi yang cocok</h3>
-          <p>Coba cari dengan kata lain atau tambah aplikasi baru lewat tombol Atur Portal.</p>
-          <button type="button" class="btn-primary ripple-target" id="btn-empty-add">+ Tambah Aplikasi Baru</button>
         </div>
       </div>
     </section>
@@ -529,6 +470,6 @@
   <!-- Toast Notifikasi -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
