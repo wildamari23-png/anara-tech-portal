@@ -223,10 +223,172 @@
     dot.classList.toggle('visible', localStorage.getItem(UNSYNCED_KEY) === '1');
   }
 
-  /* 3. Splash Intro & Jam */
+  /* 3. Splash Intro, Jam & JARVIS Voice Engine */
+  let jarvisHasGreeted = false;
+  let audioCtx = null;
+
+  function getAudioContext() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playJarvisChime(type = 'boot') {
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (type === 'boot') {
+        // Futuristic Jarvis power-up chord (C5 -> G5 -> C6)
+        const freqs = [523.25, 783.99, 1046.5];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = idx === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(f * 0.92, now + idx * 0.08);
+          osc.frequency.exponentialRampToValueAtTime(f, now + idx * 0.08 + 0.14);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.065, now + idx * 0.08 + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.6);
+        });
+      } else if (type === 'click') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(720, now);
+        osc.frequency.exponentialRampToValueAtTime(1080, now + 0.07);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      } else if (type === 'launch') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(1180, now + 0.18);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+    } catch (_) {}
+  }
+
+  function pickVoice(langPrefix, preferMale = false) {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const matching = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix.toLowerCase()));
+    if (matching.length === 0) return null;
+    if (preferMale) {
+      const maleHint = matching.find((v) =>
+        /male|george|daniel|ryan|arthur|david|guy|uk english male/i.test(v.name)
+      );
+      if (maleHint) return maleHint;
+    }
+    return matching[0];
+  }
+
+  function speakJarvisWelcome(fromUserGesture = false) {
+    const btn = document.getElementById('btn-jarvis-voice');
+    const banner = document.getElementById('jarvis-banner');
+
+    if (fromUserGesture) {
+      banner?.classList.add('hidden');
+    }
+
+    playJarvisChime('boot');
+
+    if (!('speechSynthesis' in window)) {
+      jarvisHasGreeted = true;
+      banner?.classList.add('hidden');
+      return;
+    }
+
+    try {
+      window.speechSynthesis.cancel();
+
+      const u1 = new SpeechSynthesisUtterance('Welcome Sir Wilda, all setup.');
+      const enVoice = pickVoice('en-GB', true) || pickVoice('en-US', true) || pickVoice('en', true);
+      if (enVoice) u1.voice = enVoice;
+      u1.lang = enVoice?.lang || 'en-GB';
+      u1.pitch = 0.85;
+      u1.rate = 0.96;
+      u1.volume = 1;
+
+      const u2 = new SpeechSynthesisUtterance('Silahkan akses aplikasi Anda.');
+      const idVoice = pickVoice('id', false);
+      if (idVoice) u2.voice = idVoice;
+      u2.lang = idVoice?.lang || 'id-ID';
+      u2.pitch = 0.92;
+      u2.rate = 0.98;
+      u2.volume = 1;
+
+      let started = false;
+
+      u1.onstart = () => {
+        started = true;
+        jarvisHasGreeted = true;
+        btn?.classList.add('speaking');
+        banner?.classList.add('hidden');
+      };
+
+      u2.onend = () => {
+        btn?.classList.remove('speaking');
+      };
+
+      u2.onerror = () => {
+        btn?.classList.remove('speaking');
+      };
+
+      u1.onerror = () => {
+        btn?.classList.remove('speaking');
+      };
+
+      window.speechSynthesis.speak(u1);
+      window.speechSynthesis.speak(u2);
+
+      // Jika browser memblokir autoplay sebelum ada ketukan, tampilkan banner JARVIS & otomatis bunyi di ketukan pertama
+      if (!fromUserGesture) {
+        setTimeout(() => {
+          if (!started && !jarvisHasGreeted) {
+            banner?.classList.remove('hidden');
+            const unlockOnce = () => {
+              document.removeEventListener('pointerdown', unlockOnce);
+              document.removeEventListener('keydown', unlockOnce);
+              if (!jarvisHasGreeted) {
+                speakJarvisWelcome(true);
+              }
+            };
+            document.addEventListener('pointerdown', unlockOnce, { once: true });
+            document.addEventListener('keydown', unlockOnce, { once: true });
+          }
+        }, 650);
+      }
+    } catch (_) {}
+  }
+
   function runSplashIntro() {
     const bar = document.getElementById('splash-progress-bar');
     const splash = document.getElementById('splash-screen');
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+    }
 
     requestAnimationFrame(() => {
       if (bar) bar.style.width = '100%';
@@ -239,6 +401,7 @@
       setTimeout(() => {
         if (splash) splash.style.display = 'none';
         positionCategoryIndicator();
+        speakJarvisWelcome(false);
       }, 620);
     }, 1100);
   }
@@ -330,6 +493,7 @@
       btn.addEventListener('click', (e) => {
         createRipple(e, btn);
         if (state.activeCategory === cat.id) return;
+        playJarvisChime('click');
         state.activeCategory = cat.id;
         renderCategories();
         renderApps();
@@ -590,6 +754,7 @@
   }
 
   function launchApp(app) {
+    playJarvisChime('launch');
     const overlay = document.getElementById('launch-overlay');
     const iconEl = document.getElementById('launch-app-icon');
     const nameEl = document.getElementById('launch-app-name');
@@ -978,6 +1143,15 @@
       state.compactMode = !state.compactMode;
       renderApps();
       showToast(state.compactMode ? '🔲 Tampilan ringkas aktif' : '🗂️ Tampilan lengkap aktif', 1800);
+    });
+
+    // Tombol JARVIS Voice Replay & Banner
+    document.getElementById('btn-jarvis-voice')?.addEventListener('click', () => {
+      speakJarvisWelcome(true);
+      showToast('🎙️ JARVIS: Welcome Sir Wilda, all setup.', 2600);
+    });
+    document.getElementById('jarvis-banner')?.addEventListener('click', () => {
+      speakJarvisWelcome(true);
     });
 
     document.getElementById('btn-open-setup')?.addEventListener('click', () => openSetupModal('apps'));
