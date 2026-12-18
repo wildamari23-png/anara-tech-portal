@@ -361,60 +361,151 @@
 
   function positionCategoryIndicator() {
     const indicator = document.getElementById('category-indicator');
-    const activeBtn = document.querySelector('.cat-pill.active');
+    const activeBtn = document.querySelector('#category-tabs .cat-pill.active');
     if (!indicator || !activeBtn) return;
 
     indicator.style.width = `${activeBtn.offsetWidth}px`;
-    indicator.style.transform = `translateX(${activeBtn.offsetLeft - 6}px)`;
+    indicator.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`;
   }
 
-  /* 6. Grid Aplikasi & Animasi Buka (Logo Otomatis dari Link) */
-  function getAutoFaviconInfo(rawUrl) {
-    if (!rawUrl || !rawUrl.trim()) return null;
+  /* 6. Smart Real-Logo Loader (Membaca Logo Asli dari Link + Anti Globe Abu-abu) */
+  const resolvedLogoCache = new Map();
+
+  function buildCandidateFavicons(rawUrl) {
+    if (!rawUrl || !rawUrl.trim()) return [];
     try {
       const normalized = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : `https://${rawUrl.trim()}`;
       const u = new URL(normalized);
-      if (!u.hostname || !u.hostname.includes('.')) return null;
-      const host = u.hostname;
-      return {
-        primary: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`,
-        fallback: `https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico`
-      };
+      if (!u.hostname || !u.hostname.includes('.')) return [];
+
+      const origin = u.origin;
+      const pathParts = u.pathname.split('/').filter(Boolean);
+      const baseDir =
+        pathParts.length > 0 && !pathParts[0].includes('.')
+          ? `${origin}/${pathParts[0]}`
+          : origin;
+
+      const list = [];
+      if (baseDir !== origin) {
+        list.push(
+          { url: `${baseDir}/apple-touch-icon.png`, isGoogle: false },
+          { url: `${baseDir}/icon-192.png`, isGoogle: false },
+          { url: `${baseDir}/logo.png`, isGoogle: false },
+          { url: `${baseDir}/favicon.png`, isGoogle: false },
+          { url: `${baseDir}/favicon.ico`, isGoogle: false }
+        );
+      }
+
+      list.push(
+        { url: `${origin}/apple-touch-icon.png`, isGoogle: false },
+        { url: `${origin}/icon-192.png`, isGoogle: false },
+        { url: `${origin}/logo.png`, isGoogle: false },
+        { url: `${origin}/favicon.png`, isGoogle: false },
+        { url: `${origin}/favicon.ico`, isGoogle: false },
+        { url: `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(normalized)}&sz=128`, isGoogle: true },
+        { url: `https://icons.duckduckgo.com/ip3/${encodeURIComponent(u.hostname)}.ico`, isGoogle: false }
+      );
+      return list;
     } catch (_) {
-      return null;
+      return [];
     }
   }
 
+  function probeImage(candidate) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const timer = setTimeout(() => {
+        img.onload = img.onerror = null;
+        resolve(null);
+      }, 3200);
+
+      img.onload = () => {
+        clearTimeout(timer);
+        // Tolak globe generik Google (16x16 saat diminta 128px)
+        if (candidate.isGoogle && img.naturalWidth <= 16 && img.naturalHeight <= 16) {
+          resolve(null);
+          return;
+        }
+        if (img.naturalWidth > 0) {
+          resolve(candidate.url);
+        } else {
+          resolve(null);
+        }
+      };
+
+      img.onerror = () => {
+        clearTimeout(timer);
+        resolve(null);
+      };
+
+      img.src = candidate.url;
+    });
+  }
+
+  async function resolveSmartLogo(rawUrl) {
+    const key = (rawUrl || '').trim();
+    if (!key) return null;
+    if (resolvedLogoCache.has(key)) return resolvedLogoCache.get(key);
+
+    const candidates = buildCandidateFavicons(key);
+    if (candidates.length === 0) {
+      resolvedLogoCache.set(key, null);
+      return null;
+    }
+
+    // Uji semua kandidat paralel lalu ambil prioritas tertinggi yang berhasil
+    const results = await Promise.all(candidates.map((c) => probeImage(c)));
+    const winner = results.find(Boolean) || null;
+    resolvedLogoCache.set(key, winner);
+    return winner;
+  }
+
   function getMonogram(name) {
-    return (name || 'AP')
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0] || '')
-      .join('')
-      .toUpperCase();
+    const words = (name || 'AP').trim().split(/[\s\-_]+/).filter(Boolean);
+    if (words.length >= 2) {
+      return (words[0][0] + words[1][0]).toUpperCase();
+    }
+    return (words[0] || 'AP').slice(0, 2).toUpperCase();
   }
 
   function buildAppLogoMarkup(app) {
     const logo = (app.logo || '').trim();
     const mono = escapeHtml(getMonogram(app.name));
+    const accent = escapeAttr(app.accent || '#19B5A5');
 
-    // 1. Jika user upload/isi link gambar custom
+    // 1. Jika user upload / isi URL gambar custom
     if (logo && (logo.startsWith('data:image') || logo.startsWith('http://') || logo.startsWith('https://') || logo.startsWith('./') || logo.startsWith('assets/'))) {
-      return `<img src="${escapeAttr(logo)}" alt="${escapeAttr(app.name)}" loading="lazy" onerror="this.outerHTML='<span class=app-logo-monogram>${mono}</span>'" />`;
+      return `<img src="${escapeAttr(logo)}" alt="${escapeAttr(app.name)}" loading="lazy" onerror="this.outerHTML='<span class=app-logo-monogram-badge style=--accent:${accent}>${mono}</span>'" />`;
     }
 
-    // 2. Jika user isi emoji/teks manual
+    // 2. Jika user isi emoji manual
     if (logo) {
       return `<span>${escapeHtml(logo)}</span>`;
     }
 
-    // 3. Otomatis membaca logo dari link aplikasi
-    const autoFav = getAutoFaviconInfo(app.url);
-    if (autoFav) {
-      return `<img class="auto-favicon" src="${escapeAttr(autoFav.primary)}" data-fb="${escapeAttr(autoFav.fallback)}" alt="${escapeAttr(app.name)}" loading="lazy" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fb;}else{this.outerHTML='<span class=app-logo-monogram>${mono}</span>';}" />`;
+    // 3. Jika sudah ada di cache smart-logo, tampilkan langsung
+    const cached = resolvedLogoCache.get((app.url || '').trim());
+    if (cached) {
+      return `<img class="auto-favicon" src="${escapeAttr(cached)}" alt="${escapeAttr(app.name)}" />`;
     }
 
-    return `<span class="app-logo-monogram">${mono}</span>`;
+    // 4. Tampilkan monogram gradasi cerah sambil mendeteksi logo asli dari link secara async
+    return `<span class="app-logo-monogram-badge" data-auto-logo-url="${escapeAttr(app.url || '')}" data-app-name="${escapeAttr(app.name)}" style="--accent:${accent}">${mono}</span>`;
+  }
+
+  function hydrateSmartLogos(rootEl) {
+    if (!rootEl) return;
+    const placeholders = rootEl.querySelectorAll('[data-auto-logo-url]');
+    placeholders.forEach((el) => {
+      const url = el.getAttribute('data-auto-logo-url');
+      const name = el.getAttribute('data-app-name') || 'App';
+      if (!url) return;
+      resolveSmartLogo(url).then((logoUrl) => {
+        if (logoUrl && el.isConnected) {
+          el.outerHTML = `<img class="auto-favicon" src="${escapeAttr(logoUrl)}" alt="${escapeAttr(name)}" />`;
+        }
+      });
+    });
   }
 
   function extractHost(url) {
@@ -427,12 +518,7 @@
   }
 
   function renderApps() {
-    const grid = document.getElementById('apps-grid');
     const emptyState = document.getElementById('empty-state');
-    const titleEl = document.getElementById('active-category-title');
-    const countEl = document.getElementById('visible-apps-count');
-    if (!grid) return;
-
     const q = state.searchQuery.trim().toLowerCase();
     const catMap = Object.fromEntries(state.config.categories.map((c) => [c.id, c]));
 
@@ -449,77 +535,13 @@
       );
     });
 
-    if (titleEl) {
-      if (q) {
-        titleEl.textContent = `Hasil cari "${state.searchQuery}"`;
-      } else if (state.activeCategory === 'all') {
-        titleEl.textContent = 'Semua Aplikasi';
-      } else {
-        const c = catMap[state.activeCategory];
-        titleEl.textContent = c ? `${c.icon} ${c.name}` : 'Aplikasi';
-      }
-    }
-
-    if (countEl) countEl.textContent = `${filtered.length} aplikasi`;
-
-    grid.innerHTML = '';
-    grid.classList.toggle('compact-mode', state.compactMode);
-
     if (filtered.length === 0) {
       emptyState?.classList.remove('hidden');
       renderHeroDock([]);
       return;
     }
+
     emptyState?.classList.add('hidden');
-
-    filtered.forEach((app, idx) => {
-      const cat = catMap[app.category];
-      const card = document.createElement('article');
-      card.className = 'app-card ripple-target';
-      card.style.setProperty('--i', idx);
-      card.style.setProperty('--accent', app.accent || '#19B5A5');
-      card.setAttribute('tabindex', '0');
-      card.setAttribute('role', 'button');
-      card.setAttribute('aria-label', `Buka ${app.name}`);
-
-      card.innerHTML = `
-        <div class="app-card-top">
-          <div class="app-logo-frame">${buildAppLogoMarkup(app)}</div>
-          <span class="app-cat-tag">${escapeHtml(cat ? `${cat.icon} ${cat.name}` : 'Umum')}</span>
-        </div>
-        <div class="app-card-body">
-          <h3 class="app-title">${escapeHtml(app.name)}</h3>
-          <p class="app-desc">${escapeHtml(app.desc || 'Klik buat langsung buka aplikasi ini.')}</p>
-        </div>
-        <div class="app-card-footer">
-          <span class="app-host">${escapeHtml(extractHost(app.url))}</span>
-          <span class="app-launch-pill">
-            Buka
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="7" y1="17" x2="17" y2="7"></line>
-              <polyline points="7 7 17 7 17 17"></polyline>
-            </svg>
-          </span>
-        </div>
-      `;
-
-      const handleLaunch = (e) => {
-        createRipple(e, card);
-        launchApp(app);
-      };
-
-      card.addEventListener('click', handleLaunch);
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          launchApp(app);
-        }
-      });
-
-      attachDesktopTilt(card);
-      grid.appendChild(card);
-    });
-
     renderHeroDock(filtered);
   }
 
@@ -563,6 +585,8 @@
     `;
     addBtn.addEventListener('click', () => openSetupModal('apps'));
     dockGrid.appendChild(addBtn);
+
+    hydrateSmartLogos(dockGrid);
   }
 
   function launchApp(app) {
@@ -571,7 +595,10 @@
     const nameEl = document.getElementById('launch-app-name');
     const urlEl = document.getElementById('launch-app-url');
 
-    if (iconEl) iconEl.innerHTML = buildAppLogoMarkup(app);
+    if (iconEl) {
+      iconEl.innerHTML = buildAppLogoMarkup(app);
+      hydrateSmartLogos(iconEl);
+    }
     if (nameEl) nameEl.textContent = `Lagi buka ${app.name}...`;
     if (urlEl) urlEl.textContent = app.url;
 
@@ -638,6 +665,7 @@
     const statusBadge = document.getElementById('app-logo-status');
     const urlVal = document.getElementById('app-url')?.value.trim() || '';
     const nameVal = document.getElementById('app-name')?.value.trim() || 'App';
+    const accentVal = document.getElementById('app-accent')?.value || '#19B5A5';
     if (!preview) return;
 
     if (logoVal && (logoVal.startsWith('data:image') || logoVal.startsWith('http') || logoVal.startsWith('./'))) {
@@ -646,16 +674,22 @@
     } else if (logoVal) {
       preview.innerHTML = `<span>${escapeHtml(logoVal)}</span>`;
       if (statusBadge) statusBadge.textContent = '✨ Ikon custom';
+    } else if (urlVal) {
+      const mono = escapeHtml(getMonogram(nameVal));
+      preview.innerHTML = `<span class="app-logo-monogram-badge" style="--accent:${escapeAttr(accentVal)}">${mono}</span>`;
+      if (statusBadge) statusBadge.textContent = '⏳ Membaca logo link...';
+      resolveSmartLogo(urlVal).then((logoUrl) => {
+        if (state.tempAppLogo) return;
+        if (logoUrl) {
+          preview.innerHTML = `<img style="width:72%;height:72%;object-fit:contain;border-radius:8px;" src="${escapeAttr(logoUrl)}" alt="Logo Link" />`;
+          if (statusBadge) statusBadge.textContent = '⚡ Logo ditemukan dari link';
+        } else {
+          if (statusBadge) statusBadge.textContent = '🎨 Ikon inisial otomatis';
+        }
+      });
     } else {
-      const autoFav = getAutoFaviconInfo(urlVal);
-      if (autoFav) {
-        const mono = escapeHtml(getMonogram(nameVal));
-        preview.innerHTML = `<img style="width:72%;height:72%;object-fit:contain;border-radius:8px;" src="${escapeAttr(autoFav.primary)}" data-fb="${escapeAttr(autoFav.fallback)}" alt="Logo Link" onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fb;}else{this.outerHTML='<span class=app-logo-monogram>${mono}</span>';}" />`;
-        if (statusBadge) statusBadge.textContent = '⚡ Otomatis dari link';
-      } else {
-        preview.innerHTML = `<span>🌐</span>`;
-        if (statusBadge) statusBadge.textContent = '⚡ Otomatis dari link';
-      }
+      preview.innerHTML = `<span>🌐</span>`;
+      if (statusBadge) statusBadge.textContent = '⚡ Otomatis dari link';
     }
     preview.classList.remove('pop');
     void preview.offsetWidth;
@@ -763,6 +797,7 @@
 
         appsList.appendChild(item);
       });
+      hydrateSmartLogos(appsList);
     }
 
     const catsList = document.getElementById('managed-cats-list');
