@@ -548,6 +548,135 @@ button {
   transform: rotate(65deg);
 }
 
+.btn-install-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-teal);
+  background: #FFFFFF;
+  color: var(--teal-deep);
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.24s var(--bounce), background 0.22s, color 0.22s;
+}
+
+.btn-install-nav:hover {
+  background: var(--bg-soft);
+  transform: translateY(-2px);
+}
+
+.btn-install-nav:active {
+  transform: scale(0.94);
+}
+
+.btn-install-nav.installed {
+  background: #ECFDF5;
+  border-color: #6EE7B7;
+  color: #059669;
+}
+
+.btn-install-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 13px;
+  border: 1.5px solid var(--teal);
+  background: linear-gradient(135deg, #FFFFFF, #E9FBF8);
+  color: var(--teal-deep);
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(25, 181, 165, 0.16);
+  transition: transform 0.24s var(--bounce), background 0.22s, color 0.22s;
+}
+
+.btn-install-hero:hover {
+  background: var(--teal);
+  color: #FFFFFF;
+  transform: translateY(-2px);
+}
+
+.btn-install-hero:active {
+  transform: scale(0.95);
+}
+
+.btn-install-hero.installed {
+  background: #ECFDF5;
+  border-color: #10B981;
+  color: #047857;
+}
+
+.auto-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(25, 181, 165, 0.14);
+  color: var(--teal-deep);
+}
+
+.modal-panel-sm {
+  max-width: 480px;
+}
+
+.install-intro {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  line-height: 1.58;
+  color: var(--text-muted);
+}
+
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-bottom: 18px;
+}
+
+.install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #F4FAF9;
+  border: 1px solid rgba(25, 181, 165, 0.2);
+}
+
+.step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--teal), #0EA5E9);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.82rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.install-step strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+
+.install-step p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--text-muted);
+}
+
 .unsynced-dot {
   display: none;
   position: absolute;
@@ -1134,6 +1263,13 @@ button {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.app-logo-frame img.auto-favicon {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+  border-radius: 8px;
 }
 
 .app-logo-monogram {
@@ -2121,6 +2257,15 @@ body.portal-ready .reveal-item {
   .btn-setup {
     padding: 8px 12px;
     font-size: 0.82rem;
+  }
+
+  .btn-install-nav {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+
+  .btn-install-nav .install-label {
+    display: none;
   }
 
   .hero-desc {
