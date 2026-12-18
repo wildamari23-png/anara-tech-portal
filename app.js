@@ -313,7 +313,7 @@
     const apps = state.config.apps;
     const cats = state.config.categories;
 
-    tabsWrap.innerHTML = `<div class="category-indicator" id="category-indicator"></div>`;
+    tabsWrap.innerHTML = `<div class="dock-cat-indicator" id="category-indicator"></div>`;
 
     const allList = [{ id: 'all', name: 'Semua', icon: '🌐' }, ...cats];
 
